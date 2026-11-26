@@ -1261,11 +1261,24 @@ let questDB    = JSON.parse(localStorage.getItem('k_qu')||'[]');
 })();
 
 function save(){
-  localStorage.setItem('k_ag',JSON.stringify(agreements));
-  localStorage.setItem('k_cl',JSON.stringify(clientsDB));
-  localStorage.setItem('k_pr',JSON.stringify(propsDB));
-  localStorage.setItem('k_qu',JSON.stringify(questDB));
-  localStorage.setItem('k_agents',JSON.stringify(AGENTS));
+  // Resilient save: a localStorage quota overflow must NEVER break the action that
+  // called save(). This matters most in the manager view, where hundreds of
+  // agreements — each carrying a base64 signature — are loaded; writing them all
+  // can exceed the browser's storage limit and throw. Previously that thrown error
+  // silently aborted actions like "add agent" (the Save button appeared dead).
+  // Each key is now written independently, and if the big agreements blob overflows
+  // we fall back to a lighter copy (signatures/PDFs live in Supabase anyway).
+  const setItem=(k,v)=>{ try{ localStorage.setItem(k,v); return true; }catch(e){ console.warn('save '+k+' failed:', e&&e.name); return false; } };
+  if(!setItem('k_ag', JSON.stringify(agreements))){
+    try{
+      const light=agreements.map(a=>{ const {sig,pdfData,...rest}=a; return rest; });
+      if(!setItem('k_ag', JSON.stringify(light))) setItem('k_ag', JSON.stringify(light.slice(-150)));
+    }catch(e){ console.warn('k_ag trim failed', e); }
+  }
+  setItem('k_cl', JSON.stringify(clientsDB));
+  setItem('k_pr', JSON.stringify(propsDB));
+  setItem('k_qu', JSON.stringify(questDB));
+  setItem('k_agents', JSON.stringify(AGENTS));
 }
 
 /* ══ BUILD AGENT GRID ══ */
