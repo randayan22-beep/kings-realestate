@@ -1631,7 +1631,7 @@ function acClient(val){
 }
 function pickClient(c){
   document.getElementById('f-name').value=c.name;
-  document.getElementById('f-id').value=c.id;
+  document.getElementById('f-id').value=/^ph_/i.test(String(c.id||''))?'':c.id;   // ph_… is an internal key, not an ID
   document.getElementById('f-phone').value=c.phone;
   document.getElementById('ac-clients').classList.remove('open');
   try{
@@ -4454,6 +4454,7 @@ function v2Date(iso){ if(!iso) return ''; const m=String(iso).match(/^(\d{4})-(\
 function v2DateTime(iso){ if(!iso) return ''; const d=new Date(iso); if(isNaN(d.getTime())) return ''; const p=n=>String(n).padStart(2,'0'); return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' &nbsp; '+p(d.getHours())+':'+p(d.getMinutes())+' &nbsp; ירושלים'; }
 function v2Pct(x){ const s=String(x==null||x===''?'2':x).trim().replace(/%$/,''); return (s||'2')+'%'; }
 function v2RentText(r){ const n=parseFloat(r); if(isNaN(n)||n===1) return 'חודש שכירות אחד'; if(n===0.5) return 'חצי חודש שכירות'; if(n===1.5) return 'חודש וחצי שכירות'; if(n===2) return 'חודשיים שכירות'; return n+' חודשי שכירות'; }
+function v2Id(x){ x=String(x==null?'':x).trim(); return /^ph_/i.test(x)?'':x; }   // internal phone-key, never a real ID
 function v2FirstName(n){ return String(n||'').trim().split(/\s+/)[0]||''; }
 function v2Lines(s){ return v2esc(String(s||'').trim()).replace(/\n/g,'<br>'); }
 const V2_DEAL_LABEL={buy:'קנייה',rent:'השכרה',both:'קנייה + השכרה',sale:'מכירה',option:'אופציה',combo:'קומבינציה'};
@@ -4609,7 +4610,7 @@ function buildV2FromForm(d,sig,idForNumbers){
   const ex=(kind==='owner') && exclOn && d.exclFrom && d.exclTo;
   const v={v:2,kind,deal,lang:(lang==='en'?'en':'he'),
     agent:{name:agent.name,nameEn:agent.nameEn||'',id:agent.id||'',license:agent.license||'',phone:agent.phone||'',sig:getAgentSig(agent)},
-    client:{name:d.name,id:d.id||'',phone:d.phone,address:g('f-client-addr'),email:g('f-client-email')},
+    client:{name:d.name,id:v2Id(d.id),phone:d.phone,address:g('f-client-addr'),email:g('f-client-email')},
     client2:{name:g('f-client2-name'),id:g('f-client2-id')},
     prop:(()=>{ const p=v2PropInfo(d.addr);
       // buyer/renter contracts never carry identifying land-registry details (hide-address privacy)
@@ -4704,11 +4705,14 @@ const V2_PREVIEW_CSS=`.kp{width:auto;height:auto;padding:14px 12px 18px;overflow
 .kp:last-of-type{border-bottom:none}
 .ki{--b:15}`;
 // Largest font that keeps each page on ONE A4 page, with a small safety gap at the bottom.
-const V2_FIT_SCRIPT=`<script>(function(){var MIN=7.5,MAX=18,STEP=0.25,BUF=12;
+// The text grows until the page is FULL (no low cap) — binary search, then a safety step-down.
+const V2_FIT_SCRIPT=`<script>(function(){var MIN=7.5,MAX=34,STEP=0.25,BUF=12;
 function fit(){var pages=document.querySelectorAll('.kp');for(var i=0;i<pages.length;i++){var pg=pages[i],ki=pg.querySelector('.ki');if(!ki)continue;
 var cs=getComputedStyle(pg);var avail=pg.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-BUF;
-var b=MAX;ki.style.setProperty('--b',b);
-while(ki.offsetHeight>avail&&b>MIN){b=Math.round((b-STEP)*100)/100;ki.style.setProperty('--b',b);}
+var set=function(v){ki.style.setProperty('--b',v);return ki.offsetHeight<=avail;};
+var lo=MIN,hi=MAX,b;
+if(set(hi)){b=hi;}else{while(hi-lo>STEP){var mid=Math.round(((lo+hi)/2)/STEP)*STEP;if(set(mid))lo=mid;else hi=mid;}b=lo;}
+set(b);while(ki.offsetHeight>avail&&b>MIN){b=Math.round((b-STEP)*100)/100;set(b);}
 ki.setAttribute('data-b',b);ki.setAttribute('data-h',ki.offsetHeight);ki.setAttribute('data-avail',Math.round(avail));}}
 fit();window.addEventListener('load',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);})();<\/script>`;
 
@@ -4724,7 +4728,7 @@ function v2RepParagraph(v,exclusive){
 }
 function v2ClientBlock(v){
   const c=v.client||{}, c2=v.client2||{};
-  return `<div class="p">1) הלקוח - שם: ${v2b(c.name)} &nbsp; ת.ז. ${v2b(c.id)}<br>
+  return `<div class="p">1) הלקוח - שם: ${v2b(c.name)} &nbsp; ת.ז. ${v2b(v2Id(c.id))}<br>
 &nbsp;&nbsp;&nbsp;&nbsp;הלקוח - שם: ${v2b(c2.name)} &nbsp; ת.ז. ${v2b(c2.id)}<br>
 כתובת: ${v2b(c.address)} &nbsp; טלפון/ניידים וזמינות: ${v2b(c.phone,true)}<br>
 דוא"ל: ${v2b(c.email,true)}</div>`;
@@ -4849,7 +4853,7 @@ function v2RepParagraphEn(v,exclusive){
 }
 function v2ClientBlockEn(v){
   const c=v.client||{}, c2=v.client2||{};
-  return `<div class="p">1) Client – Name: ${v2be(c.name)} &nbsp; ID: ${v2be(c.id)}<br>
+  return `<div class="p">1) Client – Name: ${v2be(c.name)} &nbsp; ID: ${v2be(v2Id(c.id))}<br>
 &nbsp;&nbsp;&nbsp;&nbsp;Client – Name: ${v2be(c2.name)} &nbsp; ID: ${v2be(c2.id)}<br>
 Address: ${v2be(c.address)} &nbsp; Phone/mobile and availability: ${v2be(c.phone,true)}<br>
 Email: ${v2be(c.email,true)}</div>`;
