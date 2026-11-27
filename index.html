@@ -253,7 +253,9 @@ if('caches' in window){
     <div class="type-grid">
       <div class="type-card" onclick="startForm('owner-sale')"><div class="type-icon">🏠</div><div class="type-name">מכירה</div><div class="type-desc">הסכם תיווך מכירה</div></div>
       <div class="type-card" onclick="startForm('owner-rent')"><div class="type-icon">🔑</div><div class="type-name">השכרה</div><div class="type-desc">הסכם תיווך השכרה</div></div>
-      <div class="type-card" onclick="startForm('owner-both')"><div class="type-icon">📋</div><div class="type-name">מכירה + השכרה</div><div class="type-desc">הסכם משולב</div></div>
+      <div class="type-card" onclick="startForm('owner-option')"><div class="type-icon">📑</div><div class="type-name">אופציה</div><div class="type-desc">הסכם תיווך אופציה</div></div>
+      <div class="type-card" onclick="startForm('owner-combo')"><div class="type-icon">🏗</div><div class="type-name">קומבינציה</div><div class="type-desc">הסכם תיווך קומבינציה</div></div>
+      <div class="type-card full" onclick="startForm('owner-both')"><div class="type-icon">📋</div><div class="type-name">מכירה + השכרה</div><div class="type-desc">הסכם משולב</div></div>
       <div class="type-card full" onclick="startQ()" style="background:#FFF8E1;border-color:#FFD54F"><div class="type-icon">📝</div><div class="type-name">שאלון גילוי נאות</div><div class="type-desc">בעל הנכס ממלא — ליקויים, חובות, מטרדים</div></div>
     </div>
     <div class="sec-title">מתעניין</div>
@@ -271,6 +273,7 @@ if('caches' in window){
       <div class="type-card full" onclick="showMyAgreements()" style="background:var(--gold-pale);border-color:var(--gold)"><div class="type-icon">📂</div><div class="type-name">ההסכמים שלי</div><div class="type-desc">צפה בהסכמים שהחתמת</div></div>
       <div class="type-card" onclick="showPropDB()" style="background:#EEF4FF;border-color:#99B4FF"><div class="type-icon">🏢</div><div class="type-name">מאגר נכסים</div></div>
       <div class="type-card" onclick="showClientDB()" style="background:#E8F5E9;border-color:#A5D6A7"><div class="type-icon">👥</div><div class="type-name">מאגר לקוחות</div></div>
+      <div class="type-card full" onclick="openAgentSigModal(false)" style="background:#FAFAFA;border-color:#DDD"><div class="type-icon">✍️</div><div class="type-name">החתימה שלי</div><div class="type-desc">חתימת המתווך שמופיעה בכל ההסכמים</div></div>
     </div>
   </div>
 </div>
@@ -297,6 +300,13 @@ if('caches' in window){
       </div>
       <div class="fgroup"><label class="flabel">תעודת זהות <span style="color:#BBB;font-weight:400">(אופציונלי)</span></label><input class="finput" id="f-id" type="text" inputmode="numeric" placeholder="000000000" maxlength="9"></div>
       <div class="fgroup"><label class="flabel">טלפון *</label><input class="finput" id="f-phone" type="tel" placeholder="05X-XXXXXXX" dir="ltr"></div>
+      <div id="v2-client-extra">
+        <div class="fgroup"><label class="flabel">כתובת מגורים של הלקוח <span style="color:#BBB;font-weight:400">(אופציונלי)</span></label><input class="finput" id="f-client-addr" type="text" placeholder="רחוב, מספר, עיר"></div>
+        <div class="fgroup"><label class="flabel">דוא״ל <span style="color:#BBB;font-weight:400">(אופציונלי)</span></label><input class="finput" id="f-client-email" type="email" dir="ltr" placeholder="name@example.com"></div>
+        <div class="fgroup"><label class="flabel">לקוח נוסף — שם + ת״ז <span style="color:#BBB;font-weight:400">(אופציונלי)</span></label>
+          <div style="display:flex;gap:6px"><input class="finput" id="f-client2-name" type="text" placeholder="שם מלא" style="flex:2;min-width:0"><input class="finput" id="f-client2-id" type="text" inputmode="numeric" maxlength="9" placeholder="ת״ז" style="flex:1;min-width:0"></div>
+        </div>
+      </div>
     </div>
     <!-- Property -->
     <div class="fcard">
@@ -383,6 +393,12 @@ if('caches' in window){
           <label class="vat-row"><input type="checkbox" class="vat-cb" id="cb-rent" onchange="toggleVat('rent')"><span class="vat-lbl">ללא מע״מ (מחיר כולל)</span></label>
         </div>
       </div>
+      <div id="v2-deal-box" style="display:none">
+        <label class="vat-row" style="margin-bottom:8px"><input type="checkbox" class="vat-cb" id="f-keep2pct" checked onchange="v2OnKeep2Change()"><span class="vat-lbl" style="font-weight:600;color:#333">השאר את סעיף 4 — עמלה לפי אחוזים (ברירת מחדל 2%)</span></label>
+        <div class="fgroup"><label class="flabel" id="v2-deal-label">פרטי העסקה</label><textarea class="ftextarea" id="f-deal-details" style="min-height:70px" placeholder="תנאי העסקה / העמלה..."></textarea>
+          <div id="v2-deal-hint" style="font-size:11px;color:#999;margin-top:4px">✓ מסומן: הפרטים יופיעו תחת "הערות" בתחתית ההסכם. ללא סימון: סעיף 4 יימחק והטקסט הזה יופיע במקומו.</div></div>
+      </div>
+      <div class="fgroup" id="v2-other-wrap"><label class="flabel">ג. הסכם אחר <span style="color:#BBB;font-weight:400">(אופציונלי — מופיע בהסכם רק אם מולא)</span></label><input class="finput" id="f-other-agreement" type="text" placeholder="השאר ריק אם אין"></div>
     </div>
     <!-- Exclusivity -->
     <div class="fcard" id="card-excl" style="display:none">
@@ -406,6 +422,10 @@ if('caches' in window){
           </select>
         </div>
         <div class="fgroup" id="f-excl-to-wrap" style="display:none"><label class="flabel">עד תאריך</label><input class="finput" id="f-excl-to" type="date" readonly></div>
+        <div id="v2-excl-extra">
+          <div class="fgroup"><label class="flabel">(ד) שלט אחר <span style="color:#BBB;font-weight:400">(אופציונלי — מופיע רק אם מולא)</span></label><input class="finput" id="f-mkt-sign-other" type="text" placeholder="השאר ריק אם אין"></div>
+          <div class="fgroup"><label class="flabel">(7) פעולת שיווק אחרת <span style="color:#BBB;font-weight:400">(אופציונלי — מופיע רק אם מולא)</span></label><input class="finput" id="f-mkt-other" type="text" placeholder="השאר ריק אם אין"></div>
+        </div>
       </div>
     </div>
     <!-- Notes -->
@@ -414,7 +434,7 @@ if('caches' in window){
       <div class="fgroup"><textarea class="ftextarea" id="f-notes" placeholder="הערות נוספות להסכם (אופציונלי)..."></textarea></div>
     </div>
     <!-- Language -->
-    <div class="fcard">
+    <div class="fcard" id="lang-card">
       <div class="fcard-title">שפת ההסכם</div>
       <div class="lang-toggle">
         <button class="lang-btn on" id="lb-he" onclick="setLang('he')">עברית</button>
@@ -513,8 +533,14 @@ if('caches' in window){
   </div>
   <div class="sign-body">
     <div class="fcard"><div class="fcard-title">סיכום</div><div id="sign-summary"></div></div>
+    <!-- V2 contract preview (Hebrew structured contracts) -->
+    <div class="fcard" id="v2-preview-card" style="display:none;padding:10px">
+      <div class="fcard-title" style="margin-bottom:8px">תצוגת ההסכם</div>
+      <div id="v2-preview-box"></div>
+      <div style="font-size:11px;color:#999;margin-top:6px">לשינוי פרטים — חזור לטופס. ה-PDF הסופי מותאם לעמוד אחד.</div>
+    </div>
     <!-- Main brokerage contract -->
-    <div class="fcard" style="padding:14px">
+    <div class="fcard" id="legacy-contract-card" style="padding:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div class="fcard-title" style="margin-bottom:0;border-bottom:none;padding-bottom:0">הסכם תיווך</div>
         <button onclick="resetContractText()" style="font-size:10px;color:var(--gray);background:none;border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;font-family:'Heebo',sans-serif">↺ איפוס</button>
@@ -845,6 +871,7 @@ if('caches' in window){
           <option value="owner-sale">בעל נכס - מכירה</option><option value="owner-rent">בעל נכס - השכרה</option>
           <option value="owner-both">בעל נכס - משולב</option><option value="buyer">קונה</option>
           <option value="renter">שוכר</option><option value="both-client">מתעניין משולב</option>
+          <option value="owner-option">בעל נכס - אופציה</option><option value="owner-combo">בעל נכס - קומבינציה</option>
         </select>
       </div>
       <button onclick="exportExcel('agreements')" class="btn-export">📊 ייצא Excel</button>
@@ -1004,10 +1031,13 @@ const FNAMES = {
   'buyer':{he:'הסכם תיווך — מתעניין קונה',en:'Brokerage Agreement — Interested Buyer'},
   'renter':{he:'הסכם תיווך — מתעניין שוכר',en:'Brokerage Agreement — Interested Renter'},
   'both-client':{he:'הסכם תיווך — מתעניין (קנייה + שכירות)',en:'Brokerage Agreement — Interested Party (Buy & Rent)'},
+  'owner-option':{he:'הסכם תיווך — בעל נכס (אופציה)',en:'Brokerage Agreement — Property Owner (Option)'},
+  'owner-combo':{he:'הסכם תיווך — בעל נכס (קומבינציה)',en:'Brokerage Agreement — Property Owner (Combination)'},
   'collab':{he:'הסכם שיתוף פעולה',en:'Broker Cooperation Agreement'},
 };
 const TBADGES = {
   'owner-sale':['t-sale','מכירה'],'owner-rent':['t-rent','השכרה'],'owner-both':['t-rent','משולב'],
+  'owner-option':['t-sale','אופציה'],'owner-combo':['t-sale','קומבינציה'],
   'buyer':['t-buyer','קונה'],'renter':['t-rent','שוכר'],'both-client':['t-buyer','מתעניין'],
   'collab':['t-collab','שת"פ'],
 };
@@ -1421,6 +1451,8 @@ function doAgentLogin(a){
   startBgPolling(a.name);
   // Sync clients & properties from Supabase so autocomplete has fresh data
   loadFromSupabase().catch(e=>console.log('agent data sync err',e));
+  // One-time request for the agent's own signature (used on every V2 agreement)
+  setTimeout(()=>{ try{ if(agent===a) maybePromptAgentSignature(a); }catch(e){ console.log('sig prompt err',e); } }, 900);
 }
 
 /* ══ NOTIFICATIONS ══ */
@@ -1602,6 +1634,11 @@ function pickClient(c){
   document.getElementById('f-id').value=c.id;
   document.getElementById('f-phone').value=c.phone;
   document.getElementById('ac-clients').classList.remove('open');
+  try{
+    const x=v2ClientExtras(c);
+    const ca=document.getElementById('f-client-addr'); if(ca && !ca.value && x.address) ca.value=x.address;
+    const ce=document.getElementById('f-client-email'); if(ce && !ce.value && x.email) ce.value=x.email;
+  }catch(e){}
 }
 function acAddr(val,inputId,ddId){
   const dd=document.getElementById(ddId);
@@ -1677,12 +1714,12 @@ function startForm(type){
   document.getElementById('cb-rent').checked=false;
   document.getElementById('u-sale').textContent='% + מע״מ';
   document.getElementById('u-rent').textContent='חודשי שכ״ד + מע״מ';
-  const hasSale=['owner-sale','owner-both','buyer','both-client'].includes(type);
+  const hasSale=['owner-sale','owner-both','owner-option','owner-combo','buyer','both-client'].includes(type);
   const hasRent=['owner-rent','owner-both','renter','both-client'].includes(type);
-  const hasExcl=['owner-sale','owner-rent','owner-both'].includes(type);
-  // Hide-address is available on EVERY agreement type (the agent may always choose
-  // to withhold the exact address from whoever signs, for any agreement).
-  const hasHideAddr=true;
+  const hasExcl=['owner-sale','owner-rent','owner-both','owner-option','owner-combo'].includes(type);
+  // Hide-address applies only to interested-party agreements (buyer / renter / both).
+  // The owner's own agreement always shows the property address.
+  const hasHideAddr=isInterestedPartyType(type);
   document.getElementById('fee-sale').style.display=hasSale?'block':'none';
   document.getElementById('fee-rent').style.display=hasRent?'block':'none';
   document.getElementById('card-excl').style.display=hasExcl?'block':'none';
@@ -1700,6 +1737,10 @@ function startForm(type){
   const propTypeEl=document.getElementById('f-prop-type'); if(propTypeEl) propTypeEl.value='דירה';
   const propCityEl=document.getElementById('f-prop-city'); if(propCityEl) propCityEl.value='ירושלים';
   document.getElementById('neighborhood-preview').style.display='none';
+  const npf=document.getElementById('new-prop-fields'); if(npf) npf.style.display='none';
+  v2SetupFormForType(type);
+  v2OnKeep2Change();
+  const ow=document.getElementById('v2-other-wrap'); if(ow && !['owner-option','owner-combo'].includes(type)) ow.style.display='block';
   showScreen('screen-form');
 }
 function setLang(l){
@@ -1864,7 +1905,7 @@ function contractText(type,l,d){
       en:`${propLine}1. The client orders real estate brokerage services from the broker, in order to receive brokerage services related to the properties listed above.\n\n2. The client confirms that the broker has presented the properties listed above, and undertakes to report immediately on any negotiations, as well as immediately upon signing a binding agreement, whichever is earlier.\n\n3. For the avoidance of doubt, the client agrees that any agreement signed with a property owner will obligate the client to the brokerage fee as detailed in section 5 below.\n\n4. The client undertakes not to provide any third party with information received from the broker and undertakes to compensate the broker for any damage caused if he breaches this commitment.\n\n5. The client undertakes to pay the broker the brokerage fee as follows:\n   5.1 In a purchase: ${fs} of the total purchase price of the property.\n   5.2 In a lease: ${fr}, plus VAT.\n   5.3 The brokerage fee shall be paid immediately upon signing a binding agreement, whichever is earlier.\n   5.4 The above is in addition to the broker's right to collect a brokerage fee from the seller/landlord.\n\n6. The client confirms that the broker recommended using the services of a lawyer and/or other experts as necessary.\n\n7. No waiver, extension, discount or change in any condition shall be valid unless made in writing.\n\n8. The parties' individuals shall be responsible under this agreement jointly and severally.${nb}`
     }
   };
-  return (T[type]&&T[type][l])||T[type]['he'];
+  return (T[type]&&(T[type][l]||T[type]['he']))||'';
 }
 
 let _originalContractText = '';
@@ -1912,8 +1953,26 @@ function toSign(){
     <span class="pill">📍 ${d.addr}</span><span class="pill">📄 ${fn}</span>
     ${d.saleFee!==null&&d.saleFee!==''?`<span class="pill">💰 ${d.saleFee}%${d.vatSale?' כולל מע״מ':' + מע״מ'}</span>`:''}
     ${d.rentFee!==null&&d.rentFee!==''?`<span class="pill">💰 ${d.rentFee} חודש${d.vatRent?' כולל מע״מ':' + מע״מ'}</span>`:''}
-    ${d.exclFrom?`<span class="pill" style="background:#F3E5F5;color:#6A1B9A">✦ בלעדיות ${d.exclFrom}→${d.exclTo}</span>`:''}
+    ${(exclOn&&d.exclFrom)?`<span class="pill" style="background:#F3E5F5;color:#6A1B9A">✦ בלעדיות ${d.exclFrom}→${d.exclTo}</span>`:''}
   </div>`;
+  // ── V2 structured contracts (Hebrew): rendered preview instead of editable text ──
+  const useV2 = v2Enabled(formType, lang);
+  document.getElementById('v2-preview-card').style.display = useV2 ? 'block' : 'none';
+  document.getElementById('legacy-contract-card').style.display = useV2 ? 'none' : 'block';
+  if(useV2){
+    const err=v2ValidateForm(); if(err){ alert(err); return; }
+    if(exclOn && (!d.exclFrom || !d.exclTo)){ alert('נא לבחור תאריכי בלעדיות'); return; }
+    const pv=v2PreviewAgreement(d);
+    document.getElementById('excl-contract-card').style.display='none';
+    document.getElementById('dual-sig-note').style.display = (isOwnerType(formType)&&exclOn&&d.exclFrom&&d.exclTo) ? 'block' : 'none';
+    _originalContractText=''; _originalExclText='';
+    document.getElementById('contract-text').value='';
+    document.getElementById('excl-contract-text').value='';
+    clearSig('sig-c','sig-hint');
+    showScreen('screen-sign');
+    setTimeout(()=>{ showV2Preview(document.getElementById('v2-preview-box'), buildV2Html(pv.a,{mode:'preview',masked:pv.masked})); setupCanvas('sig-c',false); },100);
+    return;
+  }
   // Main contract
   const rawText = contractText(formType, lang, d);
   _originalContractText = rawText;
@@ -2338,6 +2397,12 @@ function openAgreementView(id, returnTo){
     </div>` : ''}`;
   window._viewOrigText = rawText;
   window._viewOrigExclText = a.exclContractText || '';
+  if(isV2(a)){
+    // Structured contract — show the rendered document (not editable free text)
+    ct.innerHTML = `<div style="font-size:10px;letter-spacing:1px;color:var(--gold);font-weight:600;margin-bottom:8px">תצוגת ההסכם${(getV2(a).excl||{}).on?' + נספח בלעדיות':''}</div><div id="view-v2-box"></div>`;
+    window._viewOrigText=''; window._viewOrigExclText='';
+    setTimeout(()=>showV2Preview(document.getElementById('view-v2-box'), buildV2Html(a,{mode:'preview',masked:!!(a.hideAddr&&!a.sig&&getV2(a).kind==='buyer')})), 50);
+  }
 
   // Signature section
   if(a.sig){
@@ -2380,15 +2445,20 @@ async function saveViewSignature(){
   if(idx<0)return;
   agreements[idx].sig=sig;
   agreements[idx].pendingSign=false;
+  const v2v=getV2(agreements[idx]);
+  if(v2v){ v2v.signedAt=new Date().toISOString(); setV2(agreements[idx],v2v); }
   save();
   // Update in Supabase
   try {
+    const patch={signature:sig,pending_sign:false};
+    if(v2v) patch.notes=agreements[idx].notes;
     await fetch(`${SUPA_URL}/rest/v1/agreements?id=eq.${viewingAgreementId}`,{
       method:'PATCH',
       headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
-      body:JSON.stringify({signature:sig,pending_sign:false})
+      body:JSON.stringify(patch)
     });
   } catch(e){}
+  if(v2v){ const vb=document.getElementById('view-v2-box'); if(vb) showV2Preview(vb, buildV2Html(agreements[idx],{mode:'preview',masked:false})); }
   // Refresh view
   document.getElementById('view-existing-sig').style.display='block';
   document.getElementById('view-new-sig-area').style.display='none';
@@ -2513,7 +2583,9 @@ async function htmlToPdfFile(html, filename){
       );
       const imgData=canvas.toDataURL('image/jpeg',0.93);
       if(i>0) pdf.addPage('a4','portrait');
-      pdf.addImage(imgData,'JPEG',0,0,210,297,undefined,'FAST');
+      // Keep the page's true aspect ratio (never stretch) and never exceed one A4 page
+      const imgH=Math.min(297, 210*canvas.height/Math.max(1,canvas.width));
+      pdf.addImage(imgData,'JPEG',0,0,210,imgH,undefined,'FAST');
     }
     const blob=pdf.output('blob');
     return new File([blob], filename, {type:'application/pdf'});
@@ -2834,6 +2906,15 @@ function loadRemoteSign(data){
             addr:displayAddr,saleFee:data.saleFee,rentFee:data.rentFee,
             vatSale:data.vatSale,vatRent:data.vatRent,exclFrom:data.exclFrom||'',exclTo:data.exclTo||'',notes:data.notes||''};
   const ct=document.getElementById('r-contract');
+  if(isV2(data)){
+    // Structured contract: show the real document. For hidden-address deals the page
+    // never received the address (nor the owner's name) — they are filled in only after signing.
+    ct.className='';
+    showScreen('screen-remote');
+    showV2Preview(ct, buildV2Html(Object.assign({},data,{sig:''}),{mode:'preview',masked:!!data.hideAddr}));
+    setTimeout(()=>setupRemoteCanvas(),200);
+    return;
+  }
   ct.className='contract-box'+(data.lang==='en'?' en':'');
   const mainText = data.customText || contractText(data.type,data.lang||'he',d);
   const hasExcl = data.excl && data.exclContractText && typeof data.exclContractText === 'string' && data.exclContractText.length > 10;
@@ -2881,16 +2962,22 @@ async function submitRemote(){
   if(!rSigDrawn){alert('נא לחתום לפני האישור');return;}
   const sig=document.getElementById('r-sig-c').toDataURL('image/png');
   const data=remoteAgreementData;
+  // V2 contracts: record the signer's details + signing time inside the contract data
+  const v2r=getV2(data);
+  if(v2r){
+    v2r.client=Object.assign({},v2r.client||{},{name,phone,id});
+    v2r.signedAt=new Date().toISOString();
+    setV2(data,v2r);
+  }
 
   // Update existing agreement in Supabase (PATCH, not new record)
   try {
+    const rp={signature:sig, client_name:name, client_phone:phone, client_id:id, pending_sign:false};
+    if(v2r) rp.notes=data.notes;
     await fetch(`${SUPA_URL}/rest/v1/agreements?id=eq.${data.id}`,{
       method:'PATCH',
       headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
-      body:JSON.stringify({
-        signature:sig, client_name:name, client_phone:phone, client_id:id,
-        pending_sign:false
-      })
+      body:JSON.stringify(rp)
     });
   } catch(e){console.log('patch err',e);}
 
@@ -2915,6 +3002,7 @@ async function submitRemote(){
     agreements[idx].clientPhone=phone;
     agreements[idx].clientId=id;
     agreements[idx].pendingSign=false;
+    if(v2r) agreements[idx].notes=data.notes;
     // Preserve (now-revealed) address + exclusivity/custom text from remote data
     if(signedAddr) agreements[idx].addr=signedAddr;
     agreements[idx].exclContractText=signedExcl||'';
@@ -3077,13 +3165,19 @@ async function submitAgreement(requireSig=true){
     hideAddr:hideAddressFlag,
     displayNeighborhood:neighborhoodText,
   };
+  if(v2Enabled(formType,lang)){
+    const v2err=v2ValidateForm(); if(v2err){ alert(v2err); return; }
+    applyV2ToAgreement(a,d,sig);
+  }
   agreements.push(a);
   // Client key already computed above (clientKey) — use it consistently
   // (Supabase clients.id is the primary key — an empty string would collide
   // across every ID-less client, silently overwriting/skipping their records)
   const ci=clientsDB.findIndex(c=>(c.id||('ph_'+(c.phone||'').replace(/\D/g,'')))===clientKey);
-  if(ci>=0){clientsDB[ci]={name:d.name,id:clientKey,phone:d.phone,seen:now.toISOString(),agentName:agent.name};}
+  const prevC=ci>=0?clientsDB[ci]:{};
+  if(ci>=0){clientsDB[ci]={name:d.name,id:clientKey,phone:d.phone,seen:now.toISOString(),agentName:agent.name,address:prevC.address||'',email:prevC.email||''};}
   else clientsDB.push({name:d.name,id:clientKey,phone:d.phone,seen:now.toISOString(),agentName:agent.name});
+  v2RememberClientExtras(clientKey);
   const pi=propsDB.findIndex(p=>p.addr.toLowerCase()===d.addr.toLowerCase());
   if(pi>=0){propsDB[pi].cnt++;propsDB[pi].seen=now.toISOString();if(!propsDB[pi].agents.includes(agent.name))propsDB[pi].agents.push(agent.name);}
   else propsDB.push({addr:d.addr,cnt:1,agents:[agent.name],seen:now.toISOString()});
@@ -3194,6 +3288,7 @@ function buildCombinedPDFHtml(a){
 }
 
 function buildPDFHtml(a){
+  if(isV2(a)) return buildV2PDFHtml(a);   // new structured contracts (one A4 page each, auto-fit)
   const en=a.lang==='en';
   const dir=en?'ltr':'rtl';
   const align=en?'left':'right';
@@ -3314,13 +3409,21 @@ async function quickSendWA(){
     hideAddr:document.getElementById('f-hide-addr').checked,
     displayNeighborhood:(document.getElementById('f-hide-addr').checked) ? (document.getElementById('f-neighborhood-edit').value.trim() || getNeighborhoodFromAddress(d.addr)) : '',
   };
+  if(!isInterestedPartyType(formType)){ a.hideAddr=false; a.displayNeighborhood=''; }
+  if(v2Enabled(formType,lang)){
+    const v2err=v2ValidateForm(); if(v2err){ alert(v2err); return; }
+    if(!(a.propPrice)) a.propPrice=(propsDB.find(p=>p.addr.toLowerCase()===d.addr.toLowerCase())||{}).price||'';
+    applyV2ToAgreement(a,d,'');
+  }
   agreements.push(a);
   // Update DBs — always save client (even without ID, using phone-based fallback key)
   // so it reaches Supabase (clients.id is the primary key — an empty string
   // would collide across every ID-less client otherwise)
   const ci=clientsDB.findIndex(c=>(c.id||('ph_'+(c.phone||'').replace(/\D/g,'')))===clientKey);
-  if(ci>=0) clientsDB[ci]={name:d.name,id:clientKey,phone:d.phone,seen:now.toISOString(),agentName:agent.name};
+  const prevC=ci>=0?clientsDB[ci]:{};
+  if(ci>=0) clientsDB[ci]={name:d.name,id:clientKey,phone:d.phone,seen:now.toISOString(),agentName:agent.name,address:prevC.address||'',email:prevC.email||''};
   else clientsDB.push({name:d.name,id:clientKey,phone:d.phone,seen:now.toISOString(),agentName:agent.name});
+  v2RememberClientExtras(clientKey);
   const pi=propsDB.findIndex(p=>p.addr.toLowerCase()===d.addr.toLowerCase());
   if(pi>=0){
     propsDB[pi].cnt++;propsDB[pi].seen=now.toISOString();
@@ -3610,9 +3713,11 @@ async function loadAgentsFromSupa(){
           AGENTS[idx].id=r.agent_id||'';
           AGENTS[idx].license=r.license||'';
           AGENTS[idx].phone=r.phone||AGENTS[idx].phone||'';
+          if(r.signature) AGENTS[idx].signature=r.signature;   // optional column
         } else {
-          AGENTS.push({name:r.name,nameEn:r.name_en||'',id:r.agent_id||'',license:r.license||'',phone:r.phone||''});
+          AGENTS.push({name:r.name,nameEn:r.name_en||'',id:r.agent_id||'',license:r.license||'',phone:r.phone||'',signature:r.signature||''});
         }
+        if(agent && agent.name===r.name && r.signature) agent.signature=r.signature;
       });
       save();
     }
@@ -3746,7 +3851,7 @@ function openAddModal(type){
   else if(type==='property'){_editPropAddr='__new__';openEditProp('__new__');}
 }
 
-function showEditModal(type, f1, f2, f3, f4){
+function showEditModal(type, f1, f2, f3, f4, f5){
   const existing=document.getElementById('mgr-edit-modal');
   if(existing) existing.remove();
   let fields='', title='';
@@ -3760,7 +3865,8 @@ function showEditModal(type, f1, f2, f3, f4){
     fields=`<div class="fg"><label class="fl">שם בעברית *</label><input class="fi" id="em-f1" value="${f1}"></div>
       <div class="fg"><label class="fl">שם באנגלית</label><input class="fi" id="em-f2" value="${f2}"></div>
       <div class="fg"><label class="fl">תעודת זהות</label><input class="fi" id="em-f3" value="${f3}" inputmode="numeric" maxlength="9"></div>
-      <div class="fg"><label class="fl">מספר רישיון</label><input class="fi" id="em-f4" value="${f4||''}"></div>`;
+      <div class="fg"><label class="fl">מספר רישיון</label><input class="fi" id="em-f4" value="${f4||''}"></div>
+      <div class="fg"><label class="fl">טלפון (מופיע בהסכמים)</label><input class="fi" id="em-f5" value="${f5||''}" type="tel" dir="ltr"></div>`;
   }
   const modal=document.createElement('div');
   modal.id='mgr-edit-modal';
@@ -3792,29 +3898,30 @@ async function saveMgrEdit(){
   } else if(_editType==='agent'){
     const f3=(document.getElementById('em-f3')?.value||'').trim();
     const f4=(document.getElementById('em-f4')?.value||'').trim();
+    const f5=(document.getElementById('em-f5')?.value||'').trim();
     if(_editId){
       const idx=AGENTS.findIndex(a=>a.name===_editId);
       if(idx>=0){
         const oldName=_editId;
-        AGENTS[idx].name=f1;AGENTS[idx].nameEn=f2;AGENTS[idx].id=f3;AGENTS[idx].license=f4;
+        AGENTS[idx].name=f1;AGENTS[idx].nameEn=f2;AGENTS[idx].id=f3;AGENTS[idx].license=f4;AGENTS[idx].phone=f5;
         save();
         // PATCH the existing record in Supabase
         try{
           await fetch(`${SUPA_URL}/rest/v1/agents?name=eq.${encodeURIComponent(oldName)}`,{
             method:'PATCH',
             headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
-            body:JSON.stringify({name:f1,name_en:f2,agent_id:f3,license:f4})
+            body:JSON.stringify({name:f1,name_en:f2,agent_id:f3,license:f4,phone:f5})
           });
         }catch(e){console.log('agent patch err',e);}
       }
     } else {
-      AGENTS.push({name:f1,nameEn:f2,phone:'',id:f3,license:f4});
+      AGENTS.push({name:f1,nameEn:f2,phone:f5,id:f3,license:f4});
       save();
       try{
         await fetch(`${SUPA_URL}/rest/v1/agents`,{
           method:'POST',
           headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},
-          body:JSON.stringify({name:f1,name_en:f2,agent_id:f3,license:f4,phone:''})
+          body:JSON.stringify({name:f1,name_en:f2,agent_id:f3,license:f4,phone:f5})
         });
       }catch(e){console.log('agent insert err',e);}
     }
@@ -3874,7 +3981,7 @@ async function deleteAgent(name){
 function editAgent(name){
   _editType='agent'; _editId=name;
   const a=AGENTS.find(x=>x.name===name);if(!a)return;
-  showEditModal('agent',a.name,a.nameEn||'',a.id||'',a.license||'');
+  showEditModal('agent',a.name,a.nameEn||'',a.id||'',a.license||'',a.phone||'');
 }
 
 /* ══ MANAGER RENDER FUNCTIONS ══ */
@@ -4046,7 +4153,7 @@ function showAgreementDetail(id){
       ${a.saleFee?`<div class="drow"><span class="dlbl">עמלת מכירה</span><span class="dval">${a.saleFee}%${a.vatSale?' (כולל מע״מ)':' + מע״מ'}</span></div>`:''}
       ${a.rentFee?`<div class="drow"><span class="dlbl">עמלת שכ״ד</span><span class="dval">${a.rentFee} חודש${a.vatRent?' (כולל מע״מ)':' + מע״מ'}</span></div>`:''}
       ${a.excl?`<div class="drow"><span class="dlbl">בלעדיות</span><span class="dval">${a.exclFrom} → ${a.exclTo}</span></div>`:''}
-      ${a.notes?`<div class="drow"><span class="dlbl">הערות</span><span class="dval">${a.notes}</span></div>`:''}
+      ${agNotesText(a)?`<div class="drow"><span class="dlbl">הערות</span><span class="dval">${v2esc(agNotesText(a))}</span></div>`:''}
     </div>
     <div class="dinfo"><h4>פרטי לקוח</h4>
       <div class="drow"><span class="dlbl">שם</span><span class="dval">${a.clientName}</span></div>
@@ -4308,6 +4415,592 @@ function buildCollabPDFHtml(a){
     +a.dateStr+'</div><div class="info"><strong>סוכן מציג:</strong> '+(a.collabAgent1||'')+(a.collabPhone1?' | '+a.collabPhone1:'')+'<br><strong>סוכן מביא:</strong> '+(a.collabAgent2||'')+(a.collabPhone2?' | '+a.collabPhone2:'')+'<br><strong>נכס:</strong> '+a.addr+(a.collabPrice?' | ₪'+a.collabPrice:'')+'<br>'+(a.clientName&&a.clientName!==a.collabAgent1+' + '+a.collabAgent2?'<strong>לקוח:</strong> '+a.clientName+(a.clientPhone?' | '+a.clientPhone:'')+'<br>':'')+'<strong>מגיש ההסכם:</strong> '+a.agent+'</div><div class="off"><strong>בעל המשרד:</strong> זכריה דיין — Kings Jerusalem &nbsp;|&nbsp; <strong>ת.ז.:</strong> 68532365 &nbsp;|&nbsp; <strong>רישיון:</strong> 3142656</div><div class="ct">'+body.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div><div class="sig-sec"><div style="font-size:9pt;color:#555;margin-bottom:4px;font-weight:500">חתימת הצדדים:</div>'+sigImg+'<div style="font-size:9pt;color:#AAA;text-align:center;margin-top:9px">נחתם דיגיטלית '+a.dateStr+' דרך מערכת Kings Jerusalem Luxury Real Estate</div></div></div><div class="ftr">Kings Jerusalem Luxury Real Estate • קינג ג׳ורג׳ 52, ירושלים • 02-9998228</div></div></body></html>';
 }
 
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   V2 CONTRACTS — "הזמנת שירותי תיווך" (buyer/renter, owner, exclusivity addendum)
+   Structured data is stored on the agreement row WITHOUT any schema change:
+     • notes       = 'KJV2:'  + JSON (all contract fields — never the property address)
+     • custom_text = 'KJV2S:' + JSON (fields that must stay hidden until signing,
+                                       e.g. the owner's first name for hidden-address deals)
+   The property address itself stays only in the `addr` column, so the existing
+   hide-address privacy flow (address fetched only after signing) keeps working.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const KINGS_LOGO_PNG='data:image/png;base64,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';
+const DEFAULT_AGENT_SIGS={'רן דיין':'data:image/png;base64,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'};
+const V2_TYPES=['buyer','renter','both-client','owner-sale','owner-rent','owner-both','owner-option','owner-combo'];
+function isOwnerType(t){return String(t||'').indexOf('owner')===0;}
+// All brokerage contracts (Hebrew AND English) use the new structured template.
+function v2Enabled(type,l){ return V2_TYPES.includes(type); }
+function getV2(a){
+  const n=a&&a.notes;
+  if(typeof n!=='string'||n.indexOf('KJV2:')!==0) return null;
+  try{ const o=JSON.parse(n.slice(5)); return (o&&o.v===2)?o:null; }catch(e){ return null; }
+}
+function getV2Secret(a){
+  const c=a&&a.customText;
+  if(typeof c!=='string'||c.indexOf('KJV2S:')!==0) return {};
+  try{ return JSON.parse(c.slice(6))||{}; }catch(e){ return {}; }
+}
+function isV2(a){ return !!getV2(a); }
+function setV2(a,v){ a.notes='KJV2:'+JSON.stringify(v); return a; }
+function agNotesText(a){ const v=getV2(a); return v?(v.notes||''):((a&&a.notes)||''); }
+
+/* ---------- small formatting helpers ---------- */
+function v2esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function v2b(s,ltr){ s=(s==null?'':String(s)).trim(); if(!s) return '<span class="bl"></span>'; const t=v2esc(s); return ltr?'<b><span dir="ltr" class="nw">'+t+'</span></b>':'<b>'+t+'</b>'; }
+function v2Price(p){ p=String(p==null?'':p).trim(); if(!p) return ''; if(/^[\d,.\s₪]+$/.test(p)){ const n=Number(p.replace(/[^\d.]/g,'')); if(!isNaN(n)&&n>0) return n.toLocaleString('en-US'); } return p; }
+function v2Date(iso){ if(!iso) return ''; const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?(m[3]+'.'+m[2]+'.'+m[1]):String(iso); }
+function v2DateTime(iso){ if(!iso) return ''; const d=new Date(iso); if(isNaN(d.getTime())) return ''; const p=n=>String(n).padStart(2,'0'); return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' &nbsp; '+p(d.getHours())+':'+p(d.getMinutes())+' &nbsp; ירושלים'; }
+function v2Pct(x){ const s=String(x==null||x===''?'2':x).trim().replace(/%$/,''); return (s||'2')+'%'; }
+function v2RentText(r){ const n=parseFloat(r); if(isNaN(n)||n===1) return 'חודש שכירות אחד'; if(n===0.5) return 'חצי חודש שכירות'; if(n===1.5) return 'חודש וחצי שכירות'; if(n===2) return 'חודשיים שכירות'; return n+' חודשי שכירות'; }
+function v2FirstName(n){ return String(n||'').trim().split(/\s+/)[0]||''; }
+function v2Lines(s){ return v2esc(String(s||'').trim()).replace(/\n/g,'<br>'); }
+const V2_DEAL_LABEL={buy:'קנייה',rent:'השכרה',both:'קנייה + השכרה',sale:'מכירה',option:'אופציה',combo:'קומבינציה'};
+function v2OwnerDealLabel(d){ return d==='both'?'מכירה + השכרה':(V2_DEAL_LABEL[d]||''); }
+function v2OwnerVerb(d){ return d==='rent'?'להשכיר':(d==='both'?'למכור ו/או להשכיר':'למכור'); }
+
+/* ---------- agent signatures ---------- */
+const _v2GenSigCache={};
+function generateAgentSig(name){
+  name=String(name||'סוכן');
+  if(_v2GenSigCache[name]) return _v2GenSigCache[name];
+  try{
+    const c=document.createElement('canvas'); c.width=420; c.height=130;
+    const x=c.getContext('2d'); if(!x) return '';
+    let h=2166136261; for(const ch of name){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); }
+    let s=h>>>0;
+    const rnd=()=>{ s=(s+0x6D2B79F5)>>>0; let t=s; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
+    x.strokeStyle='#14193c'; x.lineWidth=3.2; x.lineCap='round'; x.lineJoin='round';
+    x.beginPath(); let px=28, py=70+rnd()*16; x.moveTo(px,py);
+    const n=6+Math.floor(rnd()*4);
+    for(let i=0;i<n;i++){
+      const nx=Math.min(px+26+rnd()*26,360), ny=38+rnd()*58;
+      const cx=px+(nx-px)/2+(rnd()-.5)*30, cy=(i%2?14:116)+(rnd()-.5)*18;
+      x.quadraticCurveTo(cx,cy,nx,ny); px=nx; py=ny;
+    }
+    x.quadraticCurveTo(px+30,py-46,Math.min(px+70,410),26+rnd()*18); x.stroke();
+    x.beginPath(); x.lineWidth=2.2; x.moveTo(36,106+rnd()*8); x.quadraticCurveTo(190,94+rnd()*12,Math.min(px+40,400),102+rnd()*8); x.stroke();
+    return (_v2GenSigCache[name]=c.toDataURL('image/png'));
+  }catch(e){ return ''; }
+}
+function getStoredAgentSig(a){
+  if(!a) return '';
+  let ls=''; try{ ls=localStorage.getItem('k_agent_sig_'+a.name)||''; }catch(e){}
+  const nm=String(a.name||'').trim();
+  const def=DEFAULT_AGENT_SIGS[nm]||(/^רן(\s+דיין)?$/.test(nm)||/^ran(\s+dayan)?$/i.test(String(a.nameEn||''))?DEFAULT_AGENT_SIGS['רן דיין']:'');
+  return a.signature||ls||def||'';
+}
+function getAgentSig(a){ return getStoredAgentSig(a)||generateAgentSig(a&&a.name); }
+function trimSigCanvas(canvas,maxW){
+  maxW=maxW||420;
+  try{
+    const ctx=canvas.getContext('2d'); const w=canvas.width,h=canvas.height;
+    const d=ctx.getImageData(0,0,w,h).data; let x0=w,y0=h,x1=-1,y1=-1;
+    for(let y=0;y<h;y++){ for(let x=0;x<w;x++){ if(d[(y*w+x)*4+3]>20){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } } }
+    if(x1<0) return '';
+    const pad=6; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+    const cw=x1-x0+1, ch=y1-y0+1, sc=Math.min(1,maxW/cw);
+    const o=document.createElement('canvas'); o.width=Math.max(1,Math.round(cw*sc)); o.height=Math.max(1,Math.round(ch*sc));
+    o.getContext('2d').drawImage(canvas,x0,y0,cw,ch,0,0,o.width,o.height);
+    return o.toDataURL('image/png');
+  }catch(e){ return canvas.toDataURL('image/png'); }
+}
+function markSigPrompted(){ try{ if(agent) localStorage.setItem('k_sig_prompted_'+agent.name,'1'); }catch(e){} }
+async function saveAgentSignature(dataUrl,phone){
+  if(!agent) return;
+  try{ localStorage.setItem('k_agent_sig_'+agent.name,dataUrl); }catch(e){}
+  const idx=AGENTS.findIndex(x=>x.name===agent.name);
+  agent.signature=dataUrl; if(idx>=0) AGENTS[idx].signature=dataUrl;
+  if(phone){ agent.phone=phone; if(idx>=0) AGENTS[idx].phone=phone; }
+  save();
+  // Best-effort cloud sync: `phone` exists on the agents table. `signature` is used
+  // automatically if that column exists (ALTER TABLE agents ADD COLUMN signature TEXT;)
+  // — otherwise the request is simply rejected and the signature stays on this device.
+  const url=`${SUPA_URL}/rest/v1/agents?name=eq.${encodeURIComponent(agent.name)}`;
+  const hdr={'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=minimal'};
+  if(phone){ try{ await fetch(url,{method:'PATCH',headers:hdr,body:JSON.stringify({phone})}); }catch(e){} }
+  try{ await fetch(url,{method:'PATCH',headers:hdr,body:JSON.stringify({signature:dataUrl})}); }catch(e){}
+}
+function maybePromptAgentSignature(a){
+  if(!a||getStoredAgentSig(a)) return;
+  let done=false; try{ done=!!localStorage.getItem('k_sig_prompted_'+a.name); }catch(e){}
+  if(!done) openAgentSigModal(true);
+}
+function openAgentSigModal(isFirst){
+  if(!agent) return;
+  const ex=document.getElementById('agent-sig-modal'); if(ex) ex.remove();
+  const cur=getStoredAgentSig(agent);
+  const m=document.createElement('div'); m.id='agent-sig-modal';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:600;display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML=`<div style="background:#fff;border-radius:16px;padding:18px 16px;width:100%;max-width:420px;direction:rtl;font-family:'Heebo',sans-serif">
+    <div style="font-size:16px;font-weight:700;margin-bottom:4px">✍️ החתימה שלך${isFirst?' — פעם אחת בלבד':''}</div>
+    <div style="font-size:13px;color:#666;margin-bottom:10px;line-height:1.5">חתום/י באצבע בתוך המסגרת. החתימה תישמר ותופיע אוטומטית כחתימת המתווך בכל הסכם שתפיק/י.</div>
+    ${cur?`<div style="font-size:11px;color:#888">החתימה השמורה כעת:</div><img src="${cur}" style="height:44px;margin:2px 0 8px">`:''}
+    <div style="border:1.5px dashed #C9A44A;border-radius:10px;background:#fffdf7"><canvas id="agent-sig-canvas" style="width:100%;height:160px;display:block;touch-action:none"></canvas></div>
+    ${!agent.phone?`<div style="margin-top:10px"><label style="font-size:12px;color:#555">הטלפון שלך (יופיע בהסכמים)</label><input id="agent-sig-phone" type="tel" dir="ltr" placeholder="05X-XXXXXXX" style="width:100%;border:1px solid #ddd;border-radius:8px;padding:9px 10px;font-size:15px;margin-top:4px;box-sizing:border-box"></div>`:''}
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="agent-sig-clear" style="background:none;border:1px solid #ddd;border-radius:8px;padding:10px 12px;font-family:'Heebo',sans-serif;cursor:pointer">נקה</button>
+      <button id="agent-sig-skip" style="background:none;border:1px solid #ddd;border-radius:8px;padding:10px 12px;font-family:'Heebo',sans-serif;cursor:pointer;color:#777">${isFirst?'אחר כך':'ביטול'}</button>
+      <button id="agent-sig-save" style="flex:1;background:#0E0E0E;border:none;border-radius:8px;padding:11px;font-family:'Heebo',sans-serif;font-weight:600;color:#D4B26A;cursor:pointer">שמור חתימה ←</button>
+    </div></div>`;
+  document.body.appendChild(m);
+  const c=m.querySelector('#agent-sig-canvas'); const dpr=window.devicePixelRatio||1;
+  c.width=Math.max(1,(c.clientWidth||360))*dpr; c.height=160*dpr;
+  const cx=c.getContext('2d'); if(cx){ cx.setTransform(dpr,0,0,dpr,0,0); cx.strokeStyle='#14193c'; cx.lineWidth=2.6; cx.lineCap='round'; cx.lineJoin='round'; }
+  let drawing=false, drawn=false, lx=0, ly=0;
+  const pos=e=>{ const r=c.getBoundingClientRect(); const t=(e.touches&&e.touches[0])||e; return {x:t.clientX-r.left,y:t.clientY-r.top}; };
+  const start=e=>{ e.preventDefault(); drawing=true; const p=pos(e); lx=p.x; ly=p.y; };
+  const move=e=>{ if(!drawing) return; e.preventDefault(); const p=pos(e); const x=c.getContext('2d'); x.beginPath(); x.moveTo(lx,ly); x.lineTo(p.x,p.y); x.stroke(); lx=p.x; ly=p.y; drawn=true; };
+  const end=()=>{ drawing=false; };
+  c.addEventListener('mousedown',start); c.addEventListener('mousemove',move); window.addEventListener('mouseup',end);
+  c.addEventListener('touchstart',start,{passive:false}); c.addEventListener('touchmove',move,{passive:false}); c.addEventListener('touchend',end);
+  const close=()=>{ window.removeEventListener('mouseup',end); m.remove(); };
+  m.querySelector('#agent-sig-clear').onclick=()=>{ const x=c.getContext('2d'); x.save(); x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height); x.restore(); drawn=false; };
+  m.querySelector('#agent-sig-skip').onclick=()=>{ if(isFirst) markSigPrompted(); close(); };
+  m.querySelector('#agent-sig-save').onclick=async()=>{
+    if(!drawn){ alert('נא לחתום בתוך המסגרת'); return; }
+    const data=trimSigCanvas(c,420); if(!data){ alert('החתימה ריקה — נסה שוב'); return; }
+    const ph=(m.querySelector('#agent-sig-phone')?.value||'').trim();
+    await saveAgentSignature(data,ph);
+    markSigPrompted(); close();
+    alert('✅ החתימה נשמרה ותופיע בכל ההסכמים שלך');
+  };
+}
+
+/* ---------- building the V2 data from the form ---------- */
+function v2DealFromType(t){ return ({'buyer':'buy','renter':'rent','both-client':'both','owner-sale':'sale','owner-rent':'rent','owner-both':'both','owner-option':'option','owner-combo':'combo'})[t]||'sale'; }
+function v2PropInfo(addr){
+  const out={type:'',city:'',price:'',gush:'',chelka:'',tat:'',details:''};
+  const k=String(addr||'').toLowerCase();
+  const p=propsDB.find(x=>String(x.addr||'').toLowerCase()===k);
+  if(p) Object.assign(out,{type:p.propType||'',city:p.city||'',price:p.price||'',gush:p.gush||'',chelka:p.chelka||'',tat:p.tatChelka||'',details:p.notes||''});
+  const npf=document.getElementById('new-prop-fields');
+  if(npf && npf.style.display!=='none'){
+    const g=id=>(document.getElementById(id)?.value||'').trim();
+    out.type=g('f-prop-type')||out.type; out.city=g('f-prop-city')||out.city; out.price=g('f-prop-price')||out.price;
+    out.gush=g('f-prop-gush')||out.gush; out.chelka=g('f-prop-chelka')||out.chelka; out.tat=g('f-prop-tatchelka')||out.tat;
+    out.details=g('f-prop-notes')||out.details;
+  }
+  if(!out.type) out.type='דירה';
+  if(!out.city) out.city='ירושלים';
+  return out;
+}
+function v2OwnerFirstFor(addr){
+  const k=String(addr||'').toLowerCase(); if(!k) return '';
+  const own=agreements.filter(a=>isOwnerType(a.type)&&String(a.addr||'').toLowerCase()===k&&a.clientName)
+    .sort((x,y)=>new Date(y.date||0)-new Date(x.date||0))[0];
+  return own?v2FirstName(own.clientName):'';
+}
+function v2ValidateForm(){
+  const deal=v2DealFromType(formType);
+  if(deal==='option'||deal==='combo'){
+    const keep=!!document.getElementById('f-keep2pct')?.checked;
+    const det=(document.getElementById('f-deal-details')?.value||'').trim();
+    if(!keep && !det) return 'הסרת את סעיף ה-2% — נא לכתוב את תנאי העסקה בתיבת הפרטים (הם יופיעו במקום סעיף 4).';
+  }
+  return '';
+}
+function buildV2FromForm(d,sig,idForNumbers){
+  const g=id=>(document.getElementById(id)?.value||'').trim();
+  const kind=isOwnerType(formType)?'owner':'buyer';
+  const deal=v2DealFromType(formType);
+  const isOC=(deal==='option'||deal==='combo');
+  const ex=(kind==='owner') && exclOn && d.exclFrom && d.exclTo;
+  const v={v:2,kind,deal,lang:(lang==='en'?'en':'he'),
+    agent:{name:agent.name,nameEn:agent.nameEn||'',id:agent.id||'',license:agent.license||'',phone:agent.phone||'',sig:getAgentSig(agent)},
+    client:{name:d.name,id:d.id||'',phone:d.phone,address:g('f-client-addr'),email:g('f-client-email')},
+    client2:{name:g('f-client2-name'),id:g('f-client2-id')},
+    prop:(()=>{ const p=v2PropInfo(d.addr);
+      // buyer/renter contracts never carry identifying land-registry details (hide-address privacy)
+      return kind==='buyer'?{type:p.type,city:p.city,price:p.price}:p; })(),
+    fees:{sale:d.saleFee,rent:d.rentFee,vatSale:!!d.vatSale,vatRent:!!d.vatRent},
+    other:g('f-other-agreement'),
+    dealDetails:isOC?g('f-deal-details'):'',
+    keep2pct:isOC?!!document.getElementById('f-keep2pct')?.checked:true,
+    notes:d.notes||'',
+    excl:ex?{on:true,from:d.exclFrom,to:d.exclTo,no:(idForNumbers?String(Number(idForNumbers)+1):''),signOther:g('f-mkt-sign-other'),mktOther:g('f-mkt-other')}:{on:false},
+    signedAt:sig?new Date().toISOString():'',
+    createdAt:new Date().toISOString()};
+  const secret={ownerFirst:kind==='buyer'?v2OwnerFirstFor(d.addr):''};
+  return {v,secret};
+}
+function applyV2ToAgreement(a,d,sig){
+  const {v,secret}=buildV2FromForm(d,sig,a.id);
+  setV2(a,v);
+  a.customText='KJV2S:'+JSON.stringify(secret);
+  a.exclContractText='';
+  a.excl=!!v.excl.on;
+  if(v.kind==='owner'){ a.hideAddr=false; a.displayNeighborhood=''; }
+  if(!a.propPrice) a.propPrice=v.prop.price||'';
+  return a;
+}
+function v2RememberClientExtras(clientKey){
+  const g=id=>(document.getElementById(id)?.value||'').trim();
+  const address=g('f-client-addr'), email=g('f-client-email');
+  if(!address&&!email) return;
+  const c=clientsDB.find(x=>x.id===clientKey);
+  if(c){ if(address) c.address=address; if(email) c.email=email; }
+}
+function v2ClientExtras(c){
+  const out={address:(c&&c.address)||'',email:(c&&c.email)||''};
+  if(out.address&&out.email) return out;
+  const key=c&&c.id;
+  const ags=agreements.filter(a=>(key&&a.clientId===key)||(c&&c.phone&&a.clientPhone===c.phone)).sort((x,y)=>new Date(y.date||0)-new Date(x.date||0));
+  for(const a of ags){ const v=getV2(a); if(!v) continue; if(!out.address&&v.client.address) out.address=v.client.address; if(!out.email&&v.client.email) out.email=v.client.email; if(out.address&&out.email) break; }
+  return out;
+}
+function v2PreviewAgreement(d){
+  const hide=isInterestedPartyType(formType)&&!!document.getElementById('f-hide-addr')?.checked;
+  const hood=hide?((document.getElementById('f-neighborhood-edit')?.value||'').trim()||getNeighborhoodFromAddress(d.addr)):'';
+  const a={id:'',type:formType,addr:d.addr,hideAddr:hide,displayNeighborhood:hood,sig:''};
+  const {v,secret}=buildV2FromForm(d,'',null);
+  setV2(a,v); a.customText='KJV2S:'+JSON.stringify(secret);
+  return {a,masked:hide};
+}
+
+/* ---------- HTML template ---------- */
+const V2_CSS=`@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.kp{width:210mm;height:296mm;padding:10mm 14mm 14mm;overflow:hidden;page-break-after:always;break-after:page;background:#fff;color:#111;direction:rtl;font-family:Arial,"Arial Hebrew","Noto Sans Hebrew","Helvetica Neue",Helvetica,sans-serif}
+.kp:last-of-type{page-break-after:auto;break-after:auto}
+.ki{--b:12;font-size:calc(var(--b)*1px);line-height:1.5}
+.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:1.3px solid #C9A44A;padding-bottom:calc(var(--b)*0.4px);margin-bottom:calc(var(--b)*0.5px)}
+.lg{height:calc(var(--b)*2.35px);width:auto;display:block}
+.of{text-align:left;color:#666;font-size:calc(var(--b)*0.72px);line-height:1.45}
+.bsd{text-align:center;font-size:calc(var(--b)*0.78px);color:#444}
+.ttl{text-align:center;font-weight:bold;font-size:calc(var(--b)*1.24px);margin:calc(var(--b)*0.12px) 0}
+.no{font-weight:normal;font-size:calc(var(--b)*1.02px)}
+.sub{text-align:center;font-size:calc(var(--b)*0.82px);color:#444;margin-bottom:calc(var(--b)*0.5px)}
+.p{margin:calc(var(--b)*0.42px) 0;text-align:justify}
+.fees{margin:calc(var(--b)*0.12px) calc(var(--b)*1px)}
+.fees div{margin:calc(var(--b)*0.2px) 0}
+.fsub{margin-right:calc(var(--b)*1.2px)}
+.bl{display:inline-block;min-width:calc(var(--b)*6.5px);border-bottom:1px solid #555;height:1em;vertical-align:-0.15em}
+.th{text-align:center;font-weight:bold;margin:calc(var(--b)*0.6px) 0 calc(var(--b)*0.22px);background:#f0ead6;padding:calc(var(--b)*0.22px);border:1px solid #c9b978}
+table{width:100%;border-collapse:collapse;margin-bottom:calc(var(--b)*0.55px);font-size:calc(var(--b)*0.95px)}
+th,td{border:1px solid #333;padding:calc(var(--b)*0.38px);text-align:center;vertical-align:middle}
+th{background:#f3f3f3}
+.tsig{height:calc(var(--b)*2.3px);max-width:100%}
+.trow td{height:calc(var(--b)*2.6px)}
+.notes{margin:calc(var(--b)*0.45px) 0;padding:calc(var(--b)*0.4px) calc(var(--b)*0.75px);background:#faf7ee;border:1px solid #e3d9bd;border-radius:4px}
+.exb{background:#f6eefb;border:1px solid #d9b8e8;border-radius:4px;padding:calc(var(--b)*0.42px) calc(var(--b)*0.75px);margin:calc(var(--b)*0.42px) 0}
+.mk{margin:calc(var(--b)*0.15px) calc(var(--b)*1.05px)}
+.mk .it{margin:calc(var(--b)*0.2px) 0}
+.mk .si{margin:calc(var(--b)*0.1px) calc(var(--b)*1.6px) 0 0}
+.ck{color:#1a7a1a;font-weight:bold}
+.nw{white-space:nowrap}
+.sr{display:flex;justify-content:space-between;align-items:flex-end;margin-top:calc(var(--b)*1.05px);text-align:center}
+.sc{width:31%}
+.sim{height:calc(var(--b)*3.5px);max-width:100%;display:inline-block}
+.sph{height:calc(var(--b)*3.5px)}
+.sl{border-top:1px solid #111;margin-top:2px;padding-top:3px;font-size:calc(var(--b)*0.85px)}
+.sd{font-size:calc(var(--b)*0.95px);padding-bottom:calc(var(--b)*0.45px)}
+.cp{text-align:center;font-weight:bold;margin-top:calc(var(--b)*0.55px)}
+b{font-weight:bold}`;
+const V2_PREVIEW_CSS=`.kp{width:auto;height:auto;padding:14px 12px 18px;overflow:visible;border-bottom:3px dashed #d9cfae}
+.kp:last-of-type{border-bottom:none}
+.ki{--b:15}`;
+// Largest font that keeps each page on ONE A4 page, with a small safety gap at the bottom.
+const V2_FIT_SCRIPT=`<script>(function(){var MIN=7.5,MAX=18,STEP=0.25,BUF=12;
+function fit(){var pages=document.querySelectorAll('.kp');for(var i=0;i<pages.length;i++){var pg=pages[i],ki=pg.querySelector('.ki');if(!ki)continue;
+var cs=getComputedStyle(pg);var avail=pg.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-BUF;
+var b=MAX;ki.style.setProperty('--b',b);
+while(ki.offsetHeight>avail&&b>MIN){b=Math.round((b-STEP)*100)/100;ki.style.setProperty('--b',b);}
+ki.setAttribute('data-b',b);ki.setAttribute('data-h',ki.offsetHeight);ki.setAttribute('data-avail',Math.round(avail));}}
+fit();window.addEventListener('load',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);})();<\/script>`;
+
+function v2Header(title,no){
+  return `<div class="hd"><img class="lg" src="${KINGS_LOGO_PNG}" alt="KINGS"><div class="of">רח' המלך ג'ורג' 52, ירושלים<br><span dir="ltr">02-9998228</span> &nbsp;•&nbsp; <span dir="ltr">Planetzaki@gmail.com</span></div></div>
+<div class="bsd">בס"ד</div>
+<div class="ttl">${title} &nbsp; <span class="no">מס' ${v2esc(no||'—')}</span></div>
+<div class="sub">(על פי חוק המתווכים במקרקעין)</div>`;
+}
+function v2RepParagraph(v,exclusive){
+  const ag=v.agent||{};
+  return `<div class="p">אנו פונים ל"תיווך המלכים" ו/או באמצעות נציגם: ${v2b(ag.name)} ת.ז. ${v2b(ag.id)} מס' רישיון ${v2b(ag.license)} ו/או זכריה דיין ת.ז. 068532365 מס' רישיון 3142656 &nbsp; טל. ${v2b(v2FirstName(ag.name))} ${v2b(ag.phone,true)}, טל. זכריה <span dir="ltr" class="nw">052-6913963</span> &nbsp; מייל המשרד <span dir="ltr">Planetzaki@gmail.com</span>, שניהם מרח' המלך ג'ורג' 52 ירושלים (להלן ביחד ולחוד: "המתווך") ו/או מי מטעמם, לקבלת שירותי תיווך${exclusive?' <b>בלעדי</b>':''} עבור הנכס/ים הרשומים להלן ונדווח לכם על כל מו"מ, הצעה או סיכום בקשר לעסקה לגביהם, כולל כל עסקה שתתפתח מהזמנה זו:</div>`;
+}
+function v2ClientBlock(v){
+  const c=v.client||{}, c2=v.client2||{};
+  return `<div class="p">1) הלקוח - שם: ${v2b(c.name)} &nbsp; ת.ז. ${v2b(c.id)}<br>
+&nbsp;&nbsp;&nbsp;&nbsp;הלקוח - שם: ${v2b(c2.name)} &nbsp; ת.ז. ${v2b(c2.id)}<br>
+כתובת: ${v2b(c.address)} &nbsp; טלפון/ניידים וזמינות: ${v2b(c.phone,true)}<br>
+דוא"ל: ${v2b(c.email,true)}</div>`;
+}
+// Returns the HTML of section 4 (fees) — only the line(s) relevant to the chosen deal.
+function v2FeesSection(v,mode){
+  const f=v.fees||{}; const deal=v.deal; const kind=v.kind;
+  const vatS=f.vatSale?'(כולל מע"מ)':'(בתוספת מע"מ כחוק)';
+  const vatR=f.vatRent?'(כולל מע"מ)':'(לכל הסכומים יתווסף מע"מ לפי שיעורו כחוק)';
+  const isOC=(deal==='option'||deal==='combo');
+  if(kind==='owner' && isOC && !v.keep2pct){
+    return `<div class="p">4) דמי התיווך: ${v.dealDetails?'<b>'+v2Lines(v.dealDetails)+'</b>':'<span class="bl"></span>'}</div>`;
+  }
+  let intro;
+  if(mode==='excl') intro='4) דמי התיווך - ישולמו מיד לאחר התקשרות הלקוח או מי מטעמו או מי שידע על הנכס מטעמו בהסכם מחייב כלשהו, לפי האמור בהסכם התיווך העיקרי וגם להלן:';
+  else if(kind==='owner') intro='4) דמי התיווך - ישולמו מיד לאחר התקשרות הלקוח או מי מטעמו בהסכם מחייב כלשהו, לפי האמור להלן ואנו מתחייבים לשלם למתווך מיד לאחר חתימת ההסכם המחייב ביחס לנכס ביננו לבין כל גורם או כל גוף שהוצג/הוצע לו הנכס או שנחשף לו ע"י המתווך ו/או כל אדם או גוף אחר הקשור עמם:';
+  else intro='4) דמי התיווך - ישולמו מיד לאחר התקשרות הלקוח או מי מטעמו או מי שידע על הנכס מטעמו בהסכם מחייב כלשהו, לפי האמור להלן ואנו מתחייבים לשלם למתווך מיד לאחר חתימת ההסכם המחייב ביחס לנכס שהוצג/הוצע לנו או שנחשף בפנינו ע"י המתווך, בין בעלי הזכויות לביננו ו/או לכל אדם או גוף אחר הקשור עמנו:';
+  const L=[]; const nl='כולל נלווים (ריהוט, מלאי, ציוד, דמי פינוי, מוניטין)';
+  if(kind==='buyer'){
+    if(deal==='buy'||deal==='both') L.push(`<div>א. קניה: ${v2b(v2Pct(f.sale))} ממחיר העסקה, ${nl} ${vatS}.</div>`);
+    if(deal==='rent'||deal==='both') L.push(`<div>ב. השכרה: שווי של ${v2b(v2RentText(f.rent))} ${vatR}.</div>`);
+  } else {
+    if(deal==='sale'||deal==='both') L.push(`<div>א. מכירה: ${v2b(v2Pct(f.sale))} ממחיר העסקה, ${nl} ${vatS}.</div>`);
+    if(deal==='rent'||deal==='both') L.push(`<div>ב. השכרה: שווי של ${v2b(v2RentText(f.rent))}${mode==='excl'?' לכל שנה':''} ${vatR}.</div>`);
+    if(deal==='both') L.push(`<div class="fsub">בכוונתי למכור את המושכר תוך תקופת השכירות או אחריה והנני מתחייב/ת לשלם לכם שכר נוסף בשיעור ${v2b(v2Pct(f.sale))} מהסכום הכולל של העסקה ${vatS}.</div>`);
+    if(isOC) L.push(`<div>א. ${V2_DEAL_LABEL[deal]}: ${v2b(v2Pct(f.sale))} משווי העסקה, ${nl} ${vatS}.</div>`);
+  }
+  if(v.other) L.push(`<div>ג. הסכם אחר: ${v2b(v.other)}</div>`);
+  return `<div class="p">${intro}<div class="fees">${L.join('')}</div></div>`;
+}
+function v2NotesBlock(v){
+  const parts=[];
+  if((v.deal==='option'||v.deal==='combo') && v.keep2pct && v.dealDetails) parts.push(`<b>פרטי ה${V2_DEAL_LABEL[v.deal]}:</b> ${v2Lines(v.dealDetails)}`);
+  if(v.notes) parts.push(v2Lines(v.notes));
+  return parts.length?`<div class="notes"><b>הערות:</b> ${parts.join('<br>')}</div>`:'';
+}
+function v2Signatures(v,a){
+  const ag=v.agent&&v.agent.sig?`<img class="sim" src="${v.agent.sig}" alt="">`:'<div class="sph"></div>';
+  const cl=a.sig?`<img class="sim" src="${a.sig}" alt="">`:'<div class="sph"></div>';
+  return `<div class="sr"><div class="sc">${ag}<div class="sl">המתווך</div></div><div class="sc"><div class="sd">${v.signedAt?v2DateTime(v.signedAt):'&nbsp;'}</div><div class="sl">תאריך, מקום ושעה</div></div><div class="sc">${cl}<div class="sl">המזמין / נים / הלקוח</div></div></div>
+<div class="cp">= קיבלתי עותק מהזמנה זו =</div>`;
+}
+function v2BuyerPage(v,a,s,masked){
+  const p=v.prop||{};
+  const price=v2Price(p.price);
+  const addrShown=masked?((a.displayNeighborhood||'שכונה')+' (הכתובת המלאה תופיע לאחר החתימה)'):(a.addr||'');
+  const ownerShown=masked?'—':(s.ownerFirst||'');
+  return `${v2Header('הזמנת שירותי תיווך במקרקעין — קנייה/שכירות',a.id)}
+${v2RepParagraph(v,false)}
+${v2ClientBlock(v)}
+<div class="p">2) סוג העסקה: קנייה / השכרה / אופציה / אחר — <b>${V2_DEAL_LABEL[v.deal]||''}</b></div>
+<div class="p">3) תיאור הנכס: דירה / חנות / מסחרי / אחר — ${v2b(p.type)} &nbsp; בעיר ${v2b(p.city||'ירושלים')} &nbsp; במחיר מבוקש של ${v2b(price)} ₪ בקירוב (להלן – "הנכס").</div>
+${v2FeesSection(v,'main')}
+<div class="p">אנו מתחייבים למסור לכל גורם הקשור לנכס כי הופנינו לנכס ע"י המתווך ולעדכן את המתווך אודות הקשר עם אותו גורם ותוצאותיו; כמו כן מתחייבים שלא למסור לאיש כל מידע שנקבל מהמתווך אלא לשם ביצוע העסקה על ידינו.</div>
+<div class="th">נכסים שהוצעו / הוצגו ללקוח</div>
+<table><tr><th>כתובת</th><th>שם הבעלים</th><th>מחיר מבוקש בקירוב</th><th>חתימת לקוח</th></tr>
+<tr class="trow"><td>${v2esc(addrShown)}</td><td>${v2esc(ownerShown)}</td><td>${price?v2esc(price)+' ₪':''}</td><td>${a.sig?`<img class="tsig" src="${a.sig}" alt="">`:''}</td></tr>
+<tr class="trow"><td></td><td></td><td></td><td></td></tr></table>
+<div class="p">הסכם זה בתוקף כל זמן שלא בוטל; על הלקוח לבדוק בעצמו את הנכס ולקבל ייעוץ נוסף ממהנדס, שמאי או משפטן; פיצוי מוסכם במקרה של הפרת הזמנה זו מצד המזמין = 4% + מע"מ מכל עסקה. ולראיה באנו על החתום:</div>
+${v2NotesBlock(v)}
+${v2Signatures(v,a)}`;
+}
+function v2OwnerPage(v,a){
+  const p=v.prop||{};
+  return `${v2Header('הזמנת שירותי תיווך במקרקעין — מכירה/השכרה',a.id)}
+${v2RepParagraph(v,false)}
+${v2ClientBlock(v)}
+<div class="p">2) סוג העסקה: מכירה / השכרה / אופציה / קומבינציה / אחר — <b>${v2OwnerDealLabel(v.deal)}</b> &nbsp; במחיר מבוקש של ${v2b(v2Price(p.price))} ₪ בקירוב.<br>
+תיאור הנכס: ${v2b(p.type)} &nbsp; גוש ${v2b(p.gush)} חלקה ${v2b(p.chelka)} תת חלקה ${v2b(p.tat)}; ברח' ${v2b(a.addr)} &nbsp; בעיר ${v2b(p.city||'ירושלים')} &nbsp; שם הבעלים: ${v2b((v.client||{}).name)}<br>
+פרטים נוספים: ${v2b(p.details)} (להלן – "הנכס").</div>
+<div class="p">3) הצהרה: אנו הח"מ (המזמינים) מצהירים בזה כי אנו בעלי הזכויות בנכס ו/או מוסמכים מטעמם של בעלי הזכויות בנכס <b>${v2OwnerVerb(v.deal)}</b> את הנכס. ידוע לנו כי פרטי הנכס יימסרו ע"י המתווך ללקוחות ומציעים שונים ואנו מאשרים כי פרטי הנכס כנ"ל הינם פרטיו המהותיים המלאים והמדויקים. אנו נשתף פעולה עם המתווך, נעדכן ונמסור כל פרט, מידע ו/או כל חומר נחוץ ונדרש לקיום העסקה.</div>
+${v2FeesSection(v,'main')}
+<div class="p">הסכם זה בתוקף כל זמן שלא בוטל; על הלקוח לבדוק בעצמו את העסקה ולקבל ייעוץ נוסף משמאי או משפטן; פיצוי מוסכם במקרה של הפרת הזמנה זו מצד המזמין = 4% + מע"מ מכל עסקה. ולראיה באנו על החתום:</div>
+${v2NotesBlock(v)}
+${v2Signatures(v,a)}`;
+}
+function v2ExclPage(v,a){
+  const p=v.prop||{}; const e=v.excl||{};
+  const gct=[p.gush,p.chelka,p.tat].filter(Boolean).join(' / ');
+  const ck='<span class="ck">☑</span>';
+  return `${v2Header('הזמנת שירותי תיווך בבלעדיות — נספח להזמנת תיווך מכר',a.id?(e.no||''):'')}
+${v2RepParagraph(v,true)}
+${v2ClientBlock(v)}
+<div class="p">2) סוג העסקה: מכירה / השכרה / אופציה / קומבינציה / אחר — <b>${v2OwnerDealLabel(v.deal)}</b>. &nbsp; תיאור הנכס: ${v2b(p.type)} &nbsp; גוש ${v2b(p.gush)} חלקה ${v2b(p.chelka)} תת חלקה ${v2b(p.tat)}; רח' ${v2b(a.addr)}</div>
+<div class="p">3) הצהרה: אני הח"מ (המזמין) מצהיר בזה כי אני בעל הזכויות בנכס ו/או מוסמך מטעמו של בעל הזכויות בנכס <b>${v2OwnerVerb(v.deal)}</b> את הנכס.</div>
+${v2FeesSection(v,'excl')}
+<div class="exb"><b>5) בלעדיות:</b> שתחל בתאריך ${v2b(v2Date(e.from))} עד לתאריך ${v2b(v2Date(e.to))} (להלן "תקופת הבלעדיות" — בה כל פגישה, שיחה או העברת מידע יהיו רק באמצעות המתווך).</div>
+<div class="p">המזמין מצהיר כי פעולות השיווק המסומנות להלן בהזמנה זו מהוות תכנית שיווק המקובלת עליו והוא מסכים לפעולות המפורטות בה; מוסכם ומוצהר ע"י המזמין, לאור פעולות השיווק הננקטות ע"י המתווך, כי בכל עסקה אשר תיחתם בתקופת הבלעדיות ייחשב המתווך כגורם היעיל שהביא לרכישת הנכס ע"י הקונים:</div>
+<div class="mk">
+<div class="it">${ck} (1) פרסום באמצעות שילוט באחת או יותר מן הדרכים שלהלן:<div class="si"><span class="nw">${ck} (א) הצבת שלט על הנכס או בקרבתו</span> &nbsp; <span class="nw">${ck} (ב) הצבת שלט על גבי לוח מודעות ציבורי</span> &nbsp; <span class="nw">${ck} (ג) הצבת שלט במרכז קהילתי</span>${e.signOther?` &nbsp; <span class="nw">${ck} (ד) שלט אחר:</span> <b>${v2esc(e.signOther)}</b>`:''}</div></div>
+<div class="it">${ck} (2) פרסום בקרב קהל לקוחות המופיע במאגר של המתווך, באמצעי אלקטרוני, בדיוור ישיר או באמצעי אחר, או פרסום מודעה באתר אינטרנט או באמצעי ממוחשב אחר המיועד לשיווק נכסי מקרקעין, כולל פרסום כללי באינטרנט ו/או צילום דיגיטלי של הנכס.</div>
+<div class="it">${ck} (3) פרסום בעיתון יומי נפוץ אחד לפחות.</div>
+<div class="it">${ck} (4) פרסום בעיתון מקומי או בעיתון המיועד לקהל יעד מסוים בהתאם לבחירת המזמין ובהמלצת המתווך.</div>
+<div class="it">${ck} (5) הזמנת רוכשים פוטנציאליים או מתווכים נוספים לבקר בנכס במועד שיוסכם עליו.</div>
+<div class="it">${ck} (6) הזמנת חמישה מתווכים אחרים לפחות, הפעילים ביישוב שבו מצוי הנכס, לשתף פעולה לשם מכירת הנכס (ללא עלות נוספת למזמין).</div>
+<div class="it">${ck} (7) פעולת שיווק נוספת: חלוקת פליירים / פעולה בשיקול דעת המתווך${e.mktOther?` / אחר: <b>${v2esc(e.mktOther)}</b>`:''}.</div>
+</div>
+<div class="p">עם גמר הבלעדיות יהיה המתווך רשאי להמשיך לתווך את הנכס ולקבל את עמלת התיווך המגיעה לו, בהתאם לכל האמור בהזמנה העיקרית לתיווך, למשך 6 חודשים נוספים — אך ללא הבלעדיות. לאחר תקופת הבלעדיות ישלם המזמין גם בגין כל עסקה שתיחתם בשל פועלו של המתווך בתקופת הבלעדיות, וכן בגין כל עסקה עם גורם שלו נודע אודות הנכס במהלך תקופת הבלעדיות בכל צורה שהיא.</div>
+<div class="p">פיצוי מוסכם במקרה של הפרת הזמנה זו מצד המזמין = 4% + מע"מ מכל עסקה. ולראיה באנו על החתום:</div>
+${v2Signatures(v,a)}`;
+}
+/* ---------- ENGLISH versions (1:1 translation of the Hebrew contracts) ---------- */
+function v2be(s,ltr){ s=(s==null?'':String(s)).trim(); if(!s) return '<span class="bl"></span>'; return ltr?'<b><bdi class="nw">'+v2esc(s)+'</bdi></b>':'<b><bdi>'+v2esc(s)+'</bdi></b>'; }
+const V2_EN_TYPE={'דירה':'Apartment','חנות':'Store','מסחרי':'Commercial','מגרש':'Plot','בית':'House','משרד':'Office'};
+const V2_EN_CITY={'ירושלים':'Jerusalem','תל אביב':'Tel Aviv','בית שמש':'Beit Shemesh','מבשרת ציון':'Mevaseret Zion'};
+function v2EnType(t){ t=String(t||'').trim(); return V2_EN_TYPE[t]||t; }
+function v2EnCity(c){ c=String(c||'').trim(); return V2_EN_CITY[c]||c; }
+const V2_DEAL_LABEL_EN={buy:'Purchase',rent:'Rental',both:'Purchase + Rental',sale:'Sale',option:'Option',combo:'Combination'};
+function v2OwnerDealLabelEn(d){ return d==='both'?'Sale + Rental':(V2_DEAL_LABEL_EN[d]||''); }
+function v2OwnerVerbEn(d){ return d==='rent'?'to rent out':(d==='both'?'to sell and/or rent out':'to sell'); }
+function v2RentTextEn(r){ const n=parseFloat(r); if(isNaN(n)||n===1) return "one month's rent"; if(n===0.5) return "half a month's rent"; if(n===1.5) return "one and a half months' rent"; if(n===2) return "two months' rent"; return n+" months' rent"; }
+function v2AgentNameEn(ag){ return (ag&&(ag.nameEn||ag.name))||''; }
+function v2HeaderEn(title,no){
+  return `<div class="hd"><img class="lg" src="${KINGS_LOGO_PNG}" alt="KINGS"><div class="of">52 King George St., Jerusalem<br>02-9998228 &nbsp;•&nbsp; Planetzaki@gmail.com</div></div>
+<div class="bsd">B"H</div>
+<div class="ttl">${title} &nbsp; <span class="no">No. ${v2esc(no||'—')}</span></div>
+<div class="sub">(Pursuant to the Real Estate Brokers Law)</div>`;
+}
+function v2RepParagraphEn(v,exclusive){
+  const ag=v.agent||{}; const nm=v2AgentNameEn(ag);
+  return `<div class="p">We hereby engage "Kings Brokerage" (תיווך המלכים) and/or, through its representatives: ${v2be(nm)} ID ${v2be(ag.id)} License No. ${v2be(ag.license)} and/or Zachariah Dayan ID 068532365 License No. 3142656 &nbsp; Tel. ${v2be(v2FirstName(nm))} ${v2be(ag.phone,true)}, Tel. Zachariah <span class="nw">052-6913963</span> &nbsp; office email Planetzaki@gmail.com, both of 52 King George St., Jerusalem (hereinafter, jointly and severally: "the Broker") and/or anyone on their behalf, to receive${exclusive?' <b>exclusive</b>':''} brokerage services for the property/properties listed below, and we shall report to you any negotiation, offer or agreement in connection with a transaction concerning them, including any transaction that develops from this order:</div>`;
+}
+function v2ClientBlockEn(v){
+  const c=v.client||{}, c2=v.client2||{};
+  return `<div class="p">1) Client – Name: ${v2be(c.name)} &nbsp; ID: ${v2be(c.id)}<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Client – Name: ${v2be(c2.name)} &nbsp; ID: ${v2be(c2.id)}<br>
+Address: ${v2be(c.address)} &nbsp; Phone/mobile and availability: ${v2be(c.phone,true)}<br>
+Email: ${v2be(c.email,true)}</div>`;
+}
+function v2FeesSectionEn(v,mode){
+  const f=v.fees||{}; const deal=v.deal; const kind=v.kind;
+  const vatS=f.vatSale?'(including VAT)':'(plus VAT as required by law)';
+  const vatR=f.vatRent?'(including VAT)':'(VAT at the lawful rate shall be added to all amounts)';
+  const isOC=(deal==='option'||deal==='combo');
+  if(kind==='owner' && isOC && !v.keep2pct){
+    return `<div class="p">4) Brokerage fees: ${v.dealDetails?'<b><bdi>'+v2Lines(v.dealDetails)+'</bdi></b>':'<span class="bl"></span>'}</div>`;
+  }
+  let intro;
+  if(mode==='excl') intro='4) Brokerage fees – shall be paid immediately after the client, or anyone on the client\'s behalf, or anyone who learned of the property through the client, enters into any binding agreement, in accordance with the main brokerage order and as set out below:';
+  else if(kind==='owner') intro='4) Brokerage fees – shall be paid immediately after the client, or anyone on the client\'s behalf, enters into any binding agreement, as set out below, and we undertake to pay the Broker immediately after signing the binding agreement regarding the property between us and any party or entity to whom the property was presented/offered or disclosed by the Broker and/or any other person or entity related to them:';
+  else intro='4) Brokerage fees – shall be paid immediately after the client, or anyone on the client\'s behalf, or anyone who learned of the property through the client, enters into any binding agreement, as set out below, and we undertake to pay the Broker immediately after signing the binding agreement regarding the property presented/offered to us or disclosed to us by the Broker, between the rights holders and us and/or any person or entity related to us:';
+  const L=[]; const nl='including accessories (furniture, inventory, equipment, eviction fees, goodwill)';
+  if(kind==='buyer'){
+    if(deal==='buy'||deal==='both') L.push(`<div>a. Purchase: ${v2be(v2Pct(f.sale))} of the transaction price, ${nl} ${vatS}.</div>`);
+    if(deal==='rent'||deal==='both') L.push(`<div>b. Rental: the equivalent of ${v2be(v2RentTextEn(f.rent))} ${vatR}.</div>`);
+  } else {
+    if(deal==='sale'||deal==='both') L.push(`<div>a. Sale: ${v2be(v2Pct(f.sale))} of the transaction price, ${nl} ${vatS}.</div>`);
+    if(deal==='rent'||deal==='both') L.push(`<div>b. Rental: the equivalent of ${v2be(v2RentTextEn(f.rent))}${mode==='excl'?' per year':''} ${vatR}.</div>`);
+    if(deal==='both') L.push(`<div class="fsub">I intend to sell the leased property during or after the rental period, and I undertake to pay you an additional fee of ${v2be(v2Pct(f.sale))} of the total transaction amount ${vatS}.</div>`);
+    if(isOC) L.push(`<div>a. ${V2_DEAL_LABEL_EN[deal]}: ${v2be(v2Pct(f.sale))} of the transaction value, ${nl} ${vatS}.</div>`);
+  }
+  if(v.other) L.push(`<div>c. Other agreement: ${v2be(v.other)}</div>`);
+  return `<div class="p">${intro}<div class="fees">${L.join('')}</div></div>`;
+}
+function v2NotesBlockEn(v){
+  const parts=[];
+  if((v.deal==='option'||v.deal==='combo') && v.keep2pct && v.dealDetails) parts.push(`<b>${V2_DEAL_LABEL_EN[v.deal]} details:</b> <bdi>${v2Lines(v.dealDetails)}</bdi>`);
+  if(v.notes) parts.push(`<bdi>${v2Lines(v.notes)}</bdi>`);
+  return parts.length?`<div class="notes"><b>Notes:</b> ${parts.join('<br>')}</div>`:'';
+}
+function v2DateTimeEn(iso){ const t=v2DateTime(iso); return t?t.replace('ירושלים','Jerusalem'):''; }
+function v2SignaturesEn(v,a){
+  const ag=v.agent&&v.agent.sig?`<img class="sim" src="${v.agent.sig}" alt="">`:'<div class="sph"></div>';
+  const cl=a.sig?`<img class="sim" src="${a.sig}" alt="">`:'<div class="sph"></div>';
+  return `<div class="sr"><div class="sc">${ag}<div class="sl">The Broker</div></div><div class="sc"><div class="sd">${v.signedAt?v2DateTimeEn(v.signedAt):'&nbsp;'}</div><div class="sl">Date, place and time</div></div><div class="sc">${cl}<div class="sl">The Client(s)</div></div></div>
+<div class="cp">= I have received a copy of this order =</div>`;
+}
+function v2BuyerPageEn(v,a,s,masked){
+  const p=v.prop||{};
+  const price=v2Price(p.price);
+  const addrShown=masked?((a.displayNeighborhood||'Neighborhood')+' (the full address will appear after signing)'):(a.addr||'');
+  const ownerShown=masked?'—':(s.ownerFirst||'');
+  return `${v2HeaderEn('Order for Real Estate Brokerage Services — Purchase/Rental',a.id)}
+${v2RepParagraphEn(v,false)}
+${v2ClientBlockEn(v)}
+<div class="p">2) Transaction type: Purchase / Rental / Option / Other — <b>${V2_DEAL_LABEL_EN[v.deal]||''}</b></div>
+<div class="p">3) Property description: Apartment / Store / Commercial / Other — ${v2be(v2EnType(p.type))} &nbsp; in the city of ${v2be(v2EnCity(p.city||'ירושלים'))} &nbsp; at an asking price of approx. ₪ ${v2be(price)} (hereinafter – "the Property").</div>
+${v2FeesSectionEn(v,'main')}
+<div class="p">We undertake to inform any party related to the Property that we were referred to the Property by the Broker, and to update the Broker regarding the contact with that party and its results; we further undertake not to disclose to anyone any information we receive from the Broker, except for the purpose of carrying out the transaction by us.</div>
+<div class="th">Properties offered / presented to the client</div>
+<table><tr><th>Address</th><th>Owner's name</th><th>Approx. asking price</th><th>Client signature</th></tr>
+<tr class="trow"><td><bdi>${v2esc(addrShown)}</bdi></td><td><bdi>${v2esc(ownerShown)}</bdi></td><td>${price?'₪ '+v2esc(price):''}</td><td>${a.sig?`<img class="tsig" src="${a.sig}" alt="">`:''}</td></tr>
+<tr class="trow"><td></td><td></td><td></td><td></td></tr></table>
+<div class="p">This order remains in force as long as it has not been cancelled; the client must inspect the Property personally and obtain further advice from an engineer, appraiser or legal advisor; agreed compensation in the event of a breach of this order by the client = 4% + VAT of any transaction. In witness whereof we have signed:</div>
+${v2NotesBlockEn(v)}
+${v2SignaturesEn(v,a)}`;
+}
+function v2OwnerPageEn(v,a){
+  const p=v.prop||{};
+  return `${v2HeaderEn('Order for Real Estate Brokerage Services — Sale/Rental',a.id)}
+${v2RepParagraphEn(v,false)}
+${v2ClientBlockEn(v)}
+<div class="p">2) Transaction type: Sale / Rental / Option / Combination / Other — <b>${v2OwnerDealLabelEn(v.deal)}</b> &nbsp; at an asking price of approx. ₪ ${v2be(v2Price(p.price))}.<br>
+Property description: ${v2be(v2EnType(p.type))} &nbsp; Block ${v2be(p.gush)} Parcel ${v2be(p.chelka)} Sub-parcel ${v2be(p.tat)}; at ${v2be(a.addr)} &nbsp; in the city of ${v2be(v2EnCity(p.city||'ירושלים'))} &nbsp; Owner's name: ${v2be((v.client||{}).name)}<br>
+Additional details: ${v2be(p.details)} (hereinafter – "the Property").</div>
+<div class="p">3) Declaration: We, the undersigned (the Clients), hereby declare that we are the rights holders in the Property and/or are authorized on behalf of the rights holders in the Property <b>${v2OwnerVerbEn(v.deal)}</b> the Property. We are aware that the details of the Property will be provided by the Broker to various clients and bidders, and we confirm that the above details of the Property are its complete and accurate material details. We will cooperate with the Broker, and will update and provide any detail, information and/or material necessary and required to complete the transaction.</div>
+${v2FeesSectionEn(v,'main')}
+<div class="p">This order remains in force as long as it has not been cancelled; the client must examine the transaction personally and obtain further advice from an appraiser or legal advisor; agreed compensation in the event of a breach of this order by the client = 4% + VAT of any transaction. In witness whereof we have signed:</div>
+${v2NotesBlockEn(v)}
+${v2SignaturesEn(v,a)}`;
+}
+function v2ExclPageEn(v,a){
+  const p=v.prop||{}; const e=v.excl||{};
+  const ck='<span class="ck">☑</span>';
+  return `${v2HeaderEn('Order for Exclusive Brokerage Services — Addendum to the Sale Brokerage Order',a.id?(e.no||''):'')}
+${v2RepParagraphEn(v,true)}
+${v2ClientBlockEn(v)}
+<div class="p">2) Transaction type: Sale / Rental / Option / Combination / Other — <b>${v2OwnerDealLabelEn(v.deal)}</b>. &nbsp; Property description: ${v2be(v2EnType(p.type))} &nbsp; Block ${v2be(p.gush)} Parcel ${v2be(p.chelka)} Sub-parcel ${v2be(p.tat)}; at ${v2be(a.addr)}</div>
+<div class="p">3) Declaration: I, the undersigned (the Client), hereby declare that I am the rights holder in the Property and/or am authorized on behalf of the rights holder in the Property <b>${v2OwnerVerbEn(v.deal)}</b> the Property.</div>
+${v2FeesSectionEn(v,'excl')}
+<div class="exb"><b>5) Exclusivity:</b> commencing on ${v2be(v2Date(e.from))} until ${v2be(v2Date(e.to))} (hereinafter "the Exclusivity Period" — during which every meeting, conversation or transfer of information shall be made only through the Broker).</div>
+<div class="p">The Client declares that the marketing activities marked below in this order constitute a marketing plan acceptable to the Client, and the Client agrees to the activities detailed therein; it is agreed and declared by the Client that, in light of the marketing activities undertaken by the Broker, in any transaction signed during the Exclusivity Period the Broker shall be deemed the effective cause that brought about the purchase of the Property by the buyers:</div>
+<div class="mk">
+<div class="it">${ck} (1) Advertising by means of signage in one or more of the following ways:<div class="si"><span class="nw">${ck} (a) Placing a sign on or near the Property</span> &nbsp; <span class="nw">${ck} (b) Placing a sign on a public notice board</span> &nbsp; <span class="nw">${ck} (c) Placing a sign at a community center</span>${e.signOther?` &nbsp; <span class="nw">${ck} (d) Other sign:</span> <b><bdi>${v2esc(e.signOther)}</bdi></b>`:''}</div></div>
+<div class="it">${ck} (2) Advertising to the clientele in the Broker's database, by electronic means, direct mail or other means, or publishing an advertisement on a website or other computerized means intended for marketing real estate, including general online advertising and/or digital photography of the Property.</div>
+<div class="it">${ck} (3) Advertising in at least one widely circulated daily newspaper.</div>
+<div class="it">${ck} (4) Advertising in a local newspaper or in a newspaper intended for a specific target audience, according to the Client's choice and the Broker's recommendation.</div>
+<div class="it">${ck} (5) Inviting potential buyers or additional brokers to visit the Property at an agreed time.</div>
+<div class="it">${ck} (6) Inviting at least five other brokers active in the locality where the Property is located to cooperate in selling the Property (at no additional cost to the Client).</div>
+<div class="it">${ck} (7) Additional marketing activity: distribution of flyers / activity at the Broker's discretion${e.mktOther?` / other: <b><bdi>${v2esc(e.mktOther)}</bdi></b>`:''}.</div>
+</div>
+<div class="p">Upon the end of the exclusivity, the Broker may continue to broker the Property and receive the brokerage fee due to it, in accordance with everything stated in the main brokerage order, for a further 6 months — but without exclusivity. After the Exclusivity Period, the Client shall also pay for any transaction signed as a result of the Broker's activity during the Exclusivity Period, and for any transaction with a party who learned of the Property during the Exclusivity Period in any manner whatsoever.</div>
+<div class="p">Agreed compensation in the event of a breach of this order by the Client = 4% + VAT of any transaction. In witness whereof we have signed:</div>
+${v2SignaturesEn(v,a)}`;
+}
+const V2_EN_CSS=`.kp.en{direction:ltr}
+.en .of{text-align:right}
+.en .fsub{margin-right:0;margin-left:calc(var(--b)*1.2px)}
+.en .mk .si{margin:calc(var(--b)*0.1px) 0 0 calc(var(--b)*1.6px)}`;
+
+// mode: 'pdf' (fixed A4 pages + auto-fit) | 'preview' (fluid, larger text for phones)
+function buildV2Html(a,opts){
+  opts=opts||{}; const mode=opts.mode||'pdf';
+  const v=getV2(a); if(!v) return '';
+  const s=getV2Secret(a);
+  const en=(v.lang==='en');
+  const pages=[];
+  if(v.kind==='buyer') pages.push(en?v2BuyerPageEn(v,a,s,!!opts.masked):v2BuyerPage(v,a,s,!!opts.masked));
+  else { pages.push(en?v2OwnerPageEn(v,a):v2OwnerPage(v,a)); if(v.excl&&v.excl.on) pages.push(en?v2ExclPageEn(v,a):v2ExclPage(v,a)); }
+  const body=pages.map(h=>`<div class="kp${en?' en':''}"><div class="ki">${h}</div></div>`).join('');
+  if(en) return `<!DOCTYPE html><html dir="ltr" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kings Jerusalem — Brokerage Services Order</title><style>${V2_CSS}${V2_EN_CSS}${mode==='preview'?V2_PREVIEW_CSS:''}</style></head><body>${body}${mode==='pdf'?V2_FIT_SCRIPT:''}</body></html>`;
+  return `<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kings Jerusalem — הזמנת שירותי תיווך</title><style>${V2_CSS}${mode==='preview'?V2_PREVIEW_CSS:''}</style></head><body>${body}${mode==='pdf'?V2_FIT_SCRIPT:''}</body></html>`;
+}
+function buildV2PDFHtml(a){
+  const v=getV2(a);
+  const masked=!!(v&&v.kind==='buyer'&&a.hideAddr&&!a.sig);   // address appears only once signed
+  return buildV2Html(a,{mode:'pdf',masked});
+}
+function showV2Preview(container,html){
+  if(!container) return;
+  container.innerHTML='';
+  const f=document.createElement('iframe');
+  f.setAttribute('title','תצוגת ההסכם');
+  f.style.cssText='width:100%;height:520px;border:1px solid #e5e0d0;border-radius:10px;background:#fff;display:block';
+  container.appendChild(f);
+  const fit=()=>{ try{ const h=f.contentDocument&&f.contentDocument.documentElement.scrollHeight; if(h) f.style.height=(h+4)+'px'; }catch(e){} };
+  f.onload=()=>{ fit(); setTimeout(fit,350); setTimeout(fit,1200); };
+  f.srcdoc=html;
+}
+function v2OnKeep2Change(){
+  const keep=!!document.getElementById('f-keep2pct')?.checked;
+  const h=document.getElementById('v2-deal-hint');
+  if(h) h.textContent=keep?'✓ מסומן: סעיף 4 (2%) נשאר, והפרטים יופיעו תחת "הערות" בתחתית ההסכם.':'✗ לא מסומן: סעיף 4 יימחק והטקסט הזה יופיע במקומו (שדה חובה).';
+  const d=v2DealFromType(formType); if(d!=='option'&&d!=='combo') return;
+  const fs=document.getElementById('fee-sale'); if(fs) fs.style.display=keep?'block':'none';
+  const ow=document.getElementById('v2-other-wrap'); if(ow) ow.style.display=keep?'block':'none';
+}
+function v2SetupFormForType(type){
+  const deal=v2DealFromType(type);
+  const isOC=(deal==='option'||deal==='combo');
+  const box=document.getElementById('v2-deal-box'); if(box) box.style.display=isOC?'block':'none';
+  const lbl=document.getElementById('v2-deal-label'); if(lbl) lbl.textContent=isOC?('פרטי ה'+V2_DEAL_LABEL[deal]+' (יופיעו בהסכם)'):'';
+  const k=document.getElementById('f-keep2pct'); if(k) k.checked=true;
+  const lc=document.getElementById('lang-card'); if(lc) lc.style.display='block';
+  ['f-client-addr','f-client-email','f-client2-name','f-client2-id','f-other-agreement','f-deal-details','f-mkt-sign-other','f-mkt-other'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+}
 </script>
 </body>
 </html>
