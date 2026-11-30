@@ -2413,7 +2413,7 @@ function openAgreementView(id, returnTo){
     window._v2ViewFrame=null;
     setTimeout(()=>{
       const f=showV2Preview(document.getElementById('view-v2-box'), buildV2Html(a,{mode:'preview',masked:!!(a.hideAddr&&!a.sig&&getV2(a).kind==='buyer'),editable:canEdit}),
-        {editable:canEdit,onChange:()=>{ const st=document.getElementById('v2-view-status'); if(st) st.textContent='…שומר'; if(_v2ViewSaveT) clearTimeout(_v2ViewSaveT); _v2ViewSaveT=setTimeout(()=>{ _v2ViewSaveT=null; v2SaveViewEdits(a.id,f); },1200); }});
+        {editable:canEdit,onChange:()=>{ const st=document.getElementById('v2-view-status'); if(st) st.textContent='…שומר'; if(_v2ViewSaveT) clearTimeout(_v2ViewSaveT); _v2ViewSaveT=setTimeout(()=>{ _v2ViewSaveT=null; v2CheckEditFit(a,f).then(()=>v2SaveViewEdits(a.id,f)); },1200); }});
       if(f){ f._v2id=a.id; window._v2ViewFrame=f; }
     }, 50);
   }
@@ -3130,6 +3130,14 @@ function clearSig(id,hintId){
 /* ══ SUBMIT ══ */
 async function submitAgreement(requireSig=true){
   if(requireSig && !sigDrawn){alert('נא לחתום לפני האישור');return;}
+  // Edited V2 contract: make sure the edited text still fits on its A4 page(s) — otherwise the
+  // end of the contract (including the signatures) would be cut off in the PDF.
+  const _sf=window._v2SignFrame;
+  if(v2Enabled(formType,lang) && _sf && _sf._v2dirty && window._v2SignPreview){
+    const r=await v2CheckEditFit(window._v2SignPreview.a,_sf);
+    v2FitStatus(document.getElementById('v2-edit-status'),r,'✏️ בוצעו שינויים — הם ייכנסו ל-PDF');
+    if(r&&!r.ok){ alert('הנוסח שערכת ארוך מדי לעמוד אחד, וסוף ההסכם (כולל החתימות) ייחתך ב-PDF.\nנא לקצר את הטקסט ולנסות שוב.'); return; }
+  }
   try{
   const sig=sigDrawn ? document.getElementById('sig-c').toDataURL('image/png') : '';
   const d=getFormData();
@@ -5029,9 +5037,17 @@ function v2ExtractEdits(f){
   try{
     const doc=f&&f.contentDocument; if(!doc) return null;
     const kis=Array.from(doc.querySelectorAll('.ki')); if(!kis.length) return null;
+    const en=(doc.documentElement.getAttribute('lang')==='en');
     return kis.map(ki=>{
       const c=ki.cloneNode(true);
       c.querySelectorAll('[data-slot]').forEach(el=>el.replaceWith(doc.createTextNode('{{'+el.getAttribute('data-slot')+'}}')));
+      // Safety: if the signature row was deleted while editing (e.g. select-all + delete),
+      // restore it — a signed contract must never come out without its signatures.
+      const t=c.innerHTML;
+      if(t.indexOf('{{SIG_CLIENT}}')<0||t.indexOf('{{SIG_AGENT}}')<0||t.indexOf('{{SIGNED_AT}}')<0){
+        c.querySelectorAll('.sr,.cp').forEach(el=>el.remove());
+        c.insertAdjacentHTML('beforeend',en?v2SignaturesEn({},{}):v2Signatures({},{}));
+      }
       c.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button').forEach(el=>el.remove());
       c.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(at=>{
         const n=at.name.toLowerCase();
@@ -5049,12 +5065,56 @@ function v2StoreEdits(a,f){
   vv.edited={pages,at:new Date().toISOString(),by:(agent&&agent.name)||''};
   setV2(a,vv); return true;
 }
+// Lays the edited text out exactly like the PDF (A4 + auto-fit) in a hidden frame and reports
+// whether every page still fits. Resolves {ok:false} when a page overflows even at the smallest
+// font — in the PDF that text (incl. the signatures) would be cut off. Result is kept on f._v2fit.
+function v2CheckEditFit(a,f){
+  return new Promise(resolve=>{
+    try{
+      const pages=v2ExtractEdits(f); const v=getV2(a);
+      if(!pages||!v){ resolve(null); return; }
+      const vv=JSON.parse(JSON.stringify(v)); vv.edited={pages};
+      const tmp=setV2(Object.assign({},a),vv);
+      const fr=document.createElement('iframe');
+      fr.setAttribute('aria-hidden','true'); fr.setAttribute('tabindex','-1');
+      fr.style.cssText='position:fixed;left:-9999px;top:0;width:210mm;height:300mm;border:0;visibility:hidden';
+      let done=false;
+      const finish=r=>{ if(done) return; done=true; try{ fr.remove(); }catch(e){} f._v2fit=r; resolve(r); };
+      fr.onload=()=>setTimeout(()=>{
+        try{
+          let ok=true, minB=99;
+          fr.contentDocument.querySelectorAll('.ki').forEach(ki=>{
+            const b=+ki.dataset.b, h=+ki.dataset.h, av=+ki.dataset.avail;
+            if(b<minB) minB=b; if(h>av) ok=false;
+          });
+          finish({ok,minB});
+        }catch(e){ finish(null); }
+      },300);
+      setTimeout(()=>finish(null),5000);
+      document.body.appendChild(fr);
+      fr.srcdoc=buildV2Html(tmp,{mode:'pdf'});
+    }catch(e){ console.log('fit check err',e); resolve(null); }
+  });
+}
+// Status line text + colour for the result of v2CheckEditFit
+function v2FitStatus(st,r,okText){
+  if(!st) return;
+  if(r&&!r.ok){ st.style.color='#C62828'; st.textContent='⚠️ הטקסט ארוך מדי לעמוד אחד — סופו (כולל החתימות) ייחתך ב-PDF. נא לקצר את הנוסח.'; return; }
+  st.style.color=(st.id==='v2-view-status')?'#2E7D32':'#B8963E';
+  st.textContent=okText+((r&&r.minB<9)?' (שים לב: הנוסח ארוך — האותיות ב-PDF יהיו קטנות מאוד)':'');
+}
 // Sign screen: (re)render the editable contract
+let _v2SignFitT=null;
 function v2RenderSignPreview(){
   const p=window._v2SignPreview; if(!p) return;
   const box=document.getElementById('v2-preview-box');
-  window._v2SignFrame=showV2Preview(box, buildV2Html(p.a,{mode:'preview',masked:p.masked,editable:true}), {editable:true,
-    onChange:()=>{ const st=document.getElementById('v2-edit-status'); if(st) st.textContent='✏️ בוצעו שינויים — הם ייכנסו ל-PDF'; }});
+  const f=showV2Preview(box, buildV2Html(p.a,{mode:'preview',masked:p.masked,editable:true}), {editable:true,
+    onChange:()=>{
+      const st=document.getElementById('v2-edit-status'); if(st&&!(f._v2fit&&!f._v2fit.ok)){ st.style.color='#B8963E'; st.textContent='✏️ בוצעו שינויים — הם ייכנסו ל-PDF'; }
+      if(_v2SignFitT) clearTimeout(_v2SignFitT);
+      _v2SignFitT=setTimeout(()=>{ _v2SignFitT=null; v2CheckEditFit(p.a,f).then(r=>{ if(window._v2SignFrame===f) v2FitStatus(document.getElementById('v2-edit-status'),r,'✏️ בוצעו שינויים — הם ייכנסו ל-PDF'); }); },700);
+    }});
+  window._v2SignFrame=f;
   const st=document.getElementById('v2-edit-status'); if(st) st.textContent='';
 }
 function v2ResetSignPreview(){
@@ -5067,7 +5127,7 @@ function v2SaveViewEdits(id,f){
   const a=agreements.find(x=>String(x.id)===String(id)); if(!a||a.sig) return;
   if(!v2StoreEdits(a,f)) return;
   f._v2dirty=false; save(); syncToSupabase(a);
-  const st=document.getElementById('v2-view-status'); if(st) st.textContent='✓ השינויים נשמרו';
+  v2FitStatus(document.getElementById('v2-view-status'), f._v2fit, '✓ השינויים נשמרו');
 }
 function v2FlushViewEdits(){
   if(_v2ViewSaveT){ clearTimeout(_v2ViewSaveT); _v2ViewSaveT=null; }
