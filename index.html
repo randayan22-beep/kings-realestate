@@ -1088,7 +1088,9 @@ const SUPA_KEY = 'sb_publishable_j7O4b-RIekwYLY_FWaIx9g_BN3jLSCY';
 async function supaFetch(table, method, body, upsert=false){
   const url = `${SUPA_URL}/rest/v1/${table}`;
   const prefer = method==='POST' ? (upsert ? 'resolution=merge-duplicates,return=minimal' : 'return=minimal') : 'return=minimal';
-  const res = await fetch(method==='GET' ? url+'?order=created_at.desc&limit=1000' : url, {
+  // clients/properties have no created_at column; ordering by it made these loads fail (HTTP 400) so the lists never synced between devices
+  const order = (table==='clients'||table==='properties') ? 'seen.desc.nullslast' : 'created_at.desc';
+  const res = await fetch(method==='GET' ? url+'?order='+order+'&limit=1000' : url, {
     method,
     headers:{
       'apikey': SUPA_KEY,
