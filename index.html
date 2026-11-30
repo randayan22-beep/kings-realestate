@@ -7,11 +7,6 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Kings Jerusalem</title>
-<link rel="icon" href="icons/sign-64.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/sign-180.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="KINGS חתימות">
-<meta name="theme-color" content="#0e0e0e">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Heebo:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--gold:#B8963E;--gold-light:#D4AF6A;--gold-pale:#F5EDD8;--black:#0E0E0E;--gray:#4A4A4A;--light-gray:#F7F5F0;--border:#E0D8C8;--white:#FFFFFF;--radius:10px;--shadow:0 2px 20px rgba(0,0,0,0.08)}
@@ -540,9 +535,14 @@ if('caches' in window){
     <div class="fcard"><div class="fcard-title">סיכום</div><div id="sign-summary"></div></div>
     <!-- V2 contract preview (Hebrew structured contracts) -->
     <div class="fcard" id="v2-preview-card" style="display:none;padding:10px">
-      <div class="fcard-title" style="margin-bottom:8px">תצוגת ההסכם</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div class="fcard-title" style="margin-bottom:0;border-bottom:none;padding-bottom:0">ההסכם — ניתן לעריכה</div>
+        <button onclick="v2ResetSignPreview()" style="font-size:10px;color:var(--gray);background:none;border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;font-family:'Heebo',sans-serif">↺ נוסח מקורי</button>
+      </div>
+      <div style="background:#FFF8E1;border:1px solid #FFE08A;border-radius:8px;padding:8px 10px;font-size:11.5px;color:#6b5200;line-height:1.55;margin-bottom:8px">✏️ לחץ על כל סעיף בהסכם ושנה אותו ישירות — מחיקה, הוספה או ניסוח מחדש. השינויים ייכנסו ל-PDF רק בלחיצה על "חתם" / "שלח". השדות המסומנים באפור (מספר הזמנה, חתימות, תאריך וכתובת מוסתרת) מתמלאים אוטומטית.</div>
       <div id="v2-preview-box"></div>
-      <div style="font-size:11px;color:#999;margin-top:6px">לשינוי פרטים — חזור לטופס. ה-PDF הסופי מותאם לעמוד אחד.</div>
+      <div id="v2-edit-status" style="font-size:11px;color:#B8963E;margin-top:6px;font-weight:600"></div>
+      <div style="font-size:11px;color:#999;margin-top:4px">ה-PDF הסופי מותאם אוטומטית לעמוד אחד. לשינוי פרטי הטופס — חזור אחורה (שינוי בטופס מחזיר את הנוסח המקורי).</div>
     </div>
     <!-- Main brokerage contract -->
     <div class="fcard" id="legacy-contract-card" style="padding:14px">
@@ -1975,7 +1975,8 @@ function toSign(){
     document.getElementById('excl-contract-text').value='';
     clearSig('sig-c','sig-hint');
     showScreen('screen-sign');
-    setTimeout(()=>{ showV2Preview(document.getElementById('v2-preview-box'), buildV2Html(pv.a,{mode:'preview',masked:pv.masked})); setupCanvas('sig-c',false); },100);
+    window._v2SignPreview=pv; window._v2SignFrame=null;
+    setTimeout(()=>{ v2RenderSignPreview(); setupCanvas('sig-c',false); },100);
     return;
   }
   // Main contract
@@ -2357,7 +2358,7 @@ function openAgreementView(id, returnTo){
   const vh=document.getElementById('view-hdr-logo');if(vh){vh.src=LOGO_DARK;vh.style.mixBlendMode='screen';}
 
   // Back button
-  document.getElementById('view-ag-back').onclick = ()=>showScreen(viewReturnScreen);
+  document.getElementById('view-ag-back').onclick = ()=>{ try{ v2FlushViewEdits(); }catch(e){} showScreen(viewReturnScreen); };
 
   // Title & meta
   document.getElementById('view-ag-title').textContent = a.typeName||FNAMES[a.type]?.he||'הסכם תיווך';
@@ -2404,9 +2405,17 @@ function openAgreementView(id, returnTo){
   window._viewOrigExclText = a.exclContractText || '';
   if(isV2(a)){
     // Structured contract — show the rendered document (not editable free text)
-    ct.innerHTML = `<div style="font-size:10px;letter-spacing:1px;color:var(--gold);font-weight:600;margin-bottom:8px">תצוגת ההסכם${(getV2(a).excl||{}).on?' + נספח בלעדיות':''}</div><div id="view-v2-box"></div>`;
+    const canEdit=!a.sig;
+    ct.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:10px;letter-spacing:1px;color:var(--gold);font-weight:600">${canEdit?'ההסכם — ניתן לעריכה':'תצוגת ההסכם (נחתם — לא ניתן לעריכה)'}${(getV2(a).excl||{}).on?' + נספח בלעדיות':''}</span>${canEdit&&getV2(a).edited?`<button onclick="v2ResetViewEdits('${a.id}')" style="font-size:10px;color:var(--gray);background:none;border:1px solid var(--border);border-radius:6px;padding:3px 7px;cursor:pointer;font-family:'Heebo',sans-serif">↺ נוסח מקורי</button>`:''}</div>
+      ${canEdit?'<div style="background:#FFF8E1;border:1px solid #FFE08A;border-radius:8px;padding:7px 10px;font-size:11px;color:#6b5200;line-height:1.5;margin-bottom:8px">✏️ לחץ על כל סעיף ושנה אותו ישירות. השינויים נשמרים אוטומטית ויופיעו ללקוח ובכל PDF.</div>':''}
+      <div id="view-v2-box"></div><div id="v2-view-status" style="font-size:11px;color:#2E7D32;margin-top:6px;font-weight:600"></div>`;
     window._viewOrigText=''; window._viewOrigExclText='';
-    setTimeout(()=>showV2Preview(document.getElementById('view-v2-box'), buildV2Html(a,{mode:'preview',masked:!!(a.hideAddr&&!a.sig&&getV2(a).kind==='buyer')})), 50);
+    window._v2ViewFrame=null;
+    setTimeout(()=>{
+      const f=showV2Preview(document.getElementById('view-v2-box'), buildV2Html(a,{mode:'preview',masked:!!(a.hideAddr&&!a.sig&&getV2(a).kind==='buyer'),editable:canEdit}),
+        {editable:canEdit,onChange:()=>{ const st=document.getElementById('v2-view-status'); if(st) st.textContent='…שומר'; if(_v2ViewSaveT) clearTimeout(_v2ViewSaveT); _v2ViewSaveT=setTimeout(()=>{ _v2ViewSaveT=null; v2SaveViewEdits(a.id,f); },1200); }});
+      if(f){ f._v2id=a.id; window._v2ViewFrame=f; }
+    }, 50);
   }
 
   // Signature section
@@ -2725,6 +2734,7 @@ async function attemptShareOrDownload(file, textMsg, waPhone, agreementId){
 }
 
 function dlViewPDF(){
+  try{ v2FlushViewEdits(); }catch(e){}
   const idx=agreements.findIndex(x=>String(x.id)===String(viewingAgreementId));
   if(idx<0) return;
   const a=agreements[idx];
@@ -2769,6 +2779,7 @@ function dlViewPDF(){
 }
 
 function sendRemoteLink(agreementId){
+  try{ v2FlushViewEdits(); }catch(e){}
   const a=agreements.find(x=>String(x.id)===String(agreementId));
   if(!a){alert('הסכם לא נמצא');return;}
   const link=makeSignLink(a);
@@ -3173,6 +3184,7 @@ async function submitAgreement(requireSig=true){
   if(v2Enabled(formType,lang)){
     const v2err=v2ValidateForm(); if(v2err){ alert(v2err); return; }
     applyV2ToAgreement(a,d,sig);
+    v2StoreEdits(a, window._v2SignFrame);   // the agent's in-place edits of the contract text
   }
   agreements.push(a);
   // Client key already computed above (clientKey) — use it consistently
@@ -3419,6 +3431,7 @@ async function quickSendWA(){
     const v2err=v2ValidateForm(); if(v2err){ alert(v2err); return; }
     if(!(a.propPrice)) a.propPrice=(propsDB.find(p=>p.addr.toLowerCase()===d.addr.toLowerCase())||{}).price||'';
     applyV2ToAgreement(a,d,'');
+    v2StoreEdits(a, window._v2SignFrame);   // the agent's in-place edits of the contract text
   }
   agreements.push(a);
   // Update DBs — always save client (even without ID, using phone-based fallback key)
@@ -3517,6 +3530,7 @@ function sendWA(){
 // swap the button into a "PDF ready — tap to share" state so the NEXT tap is guaranteed
 // fresh and the share will actually go through (using the same already-built file).
 async function shareAgreementWA(id, btnEl){
+  try{ v2FlushViewEdits(); }catch(e){}
   const a=agreements.find(x=>String(x.id)===String(id));
   if(!a){alert('הסכם לא נמצא');return;}
   const isEn=(a.lang==='en');
@@ -4722,9 +4736,9 @@ ki.setAttribute('data-b',b);ki.setAttribute('data-h',ki.offsetHeight);ki.setAttr
 fit();window.addEventListener('load',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);})();<\/script>`;
 
 function v2Header(title,no){
-  return `<div class="hd"><img class="lg" src="${KINGS_LOGO_PNG}" alt="KINGS"><div class="of">רח' המלך ג'ורג' 52, ירושלים<br><span dir="ltr">02-9998228</span> &nbsp;•&nbsp; <span dir="ltr">Planetzaki@gmail.com</span></div></div>
+  return `<div class="hd">{{LOGO}}<div class="of">רח' המלך ג'ורג' 52, ירושלים<br><span dir="ltr">02-9998228</span> &nbsp;•&nbsp; <span dir="ltr">Planetzaki@gmail.com</span></div></div>
 <div class="bsd">בס"ד</div>
-<div class="ttl">${title} &nbsp; <span class="no">מס' ${v2esc(no||'—')}</span></div>
+<div class="ttl">${title} &nbsp; <span class="no">מס' ${no}</span></div>
 <div class="sub">(על פי חוק המתווכים במקרקעין)</div>`;
 }
 function v2RepParagraph(v,exclusive){
@@ -4771,9 +4785,7 @@ function v2NotesBlock(v){
   return parts.length?`<div class="notes"><b>הערות:</b> ${parts.join('<br>')}</div>`:'';
 }
 function v2Signatures(v,a){
-  const ag=v.agent&&v.agent.sig?`<img class="sim" src="${v.agent.sig}" alt="">`:'<div class="sph"></div>';
-  const cl=a.sig?`<img class="sim" src="${a.sig}" alt="">`:'<div class="sph"></div>';
-  return `<div class="sr"><div class="sc">${ag}<div class="sl">המתווך</div></div><div class="sc"><div class="sd">${v.signedAt?v2DateTime(v.signedAt):'&nbsp;'}</div><div class="sl">תאריך, מקום ושעה</div></div><div class="sc">${cl}<div class="sl">המזמין / נים / הלקוח</div></div></div>
+  return `<div class="sr"><div class="sc">{{SIG_AGENT}}<div class="sl">המתווך</div></div><div class="sc"><div class="sd">{{SIGNED_AT}}</div><div class="sl">תאריך, מקום ושעה</div></div><div class="sc">{{SIG_CLIENT}}<div class="sl">המזמין / נים / הלקוח</div></div></div>
 <div class="cp">= קיבלתי עותק מהזמנה זו =</div>`;
 }
 function v2BuyerPage(v,a,s,masked){
@@ -4781,7 +4793,7 @@ function v2BuyerPage(v,a,s,masked){
   const price=v2Price(p.price);
   const addrShown=masked?((a.displayNeighborhood||'שכונה')+' (הכתובת המלאה תופיע לאחר החתימה)'):(a.addr||'');
   const ownerShown=masked?'—':(s.ownerFirst||'');
-  return `${v2Header('הזמנת שירותי תיווך במקרקעין — קנייה/שכירות',a.id)}
+  return `${v2Header('הזמנת שירותי תיווך במקרקעין — קנייה/שכירות','{{NO}}')}
 ${v2RepParagraph(v,false)}
 ${v2ClientBlock(v)}
 <div class="p">2) סוג העסקה: קנייה / השכרה / אופציה / אחר — <b>${V2_DEAL_LABEL[v.deal]||''}</b></div>
@@ -4790,7 +4802,7 @@ ${v2FeesSection(v,'main')}
 <div class="p">אנו מתחייבים למסור לכל גורם הקשור לנכס כי הופנינו לנכס ע"י המתווך ולעדכן את המתווך אודות הקשר עם אותו גורם ותוצאותיו; כמו כן מתחייבים שלא למסור לאיש כל מידע שנקבל מהמתווך אלא לשם ביצוע העסקה על ידינו.</div>
 <div class="th">נכסים שהוצעו / הוצגו ללקוח</div>
 <table><tr><th>כתובת</th><th>שם הבעלים</th><th>מחיר מבוקש בקירוב</th><th>חתימת לקוח</th></tr>
-<tr class="trow"><td>${v2esc(addrShown)}</td><td>${v2esc(ownerShown)}</td><td>${price?v2esc(price)+' ₪':''}</td><td>${a.sig?`<img class="tsig" src="${a.sig}" alt="">`:''}</td></tr>
+<tr class="trow"><td>{{ADDR}}</td><td>{{OWNER}}</td><td>${price?v2esc(price)+' ₪':''}</td><td>{{SIG_CLIENT_TBL}}</td></tr>
 <tr class="trow"><td></td><td></td><td></td><td></td></tr></table>
 <div class="p">הסכם זה בתוקף כל זמן שלא בוטל; על הלקוח לבדוק בעצמו את הנכס ולקבל ייעוץ נוסף ממהנדס, שמאי או משפטן; פיצוי מוסכם במקרה של הפרת הזמנה זו מצד המזמין = 4% + מע"מ מכל עסקה. ולראיה באנו על החתום:</div>
 ${v2NotesBlock(v)}
@@ -4798,7 +4810,7 @@ ${v2Signatures(v,a)}`;
 }
 function v2OwnerPage(v,a){
   const p=v.prop||{};
-  return `${v2Header('הזמנת שירותי תיווך במקרקעין — מכירה/השכרה',a.id)}
+  return `${v2Header('הזמנת שירותי תיווך במקרקעין — מכירה/השכרה','{{NO}}')}
 ${v2RepParagraph(v,false)}
 ${v2ClientBlock(v)}
 <div class="p">2) סוג העסקה: מכירה / השכרה / אופציה / קומבינציה / אחר — <b>${v2OwnerDealLabel(v.deal)}</b> &nbsp; במחיר מבוקש של ${v2b(v2Price(p.price))} ₪ בקירוב.<br>
@@ -4814,7 +4826,7 @@ function v2ExclPage(v,a){
   const p=v.prop||{}; const e=v.excl||{};
   const gct=[p.gush,p.chelka,p.tat].filter(Boolean).join(' / ');
   const ck='<span class="ck">☑</span>';
-  return `${v2Header('הזמנת שירותי תיווך בבלעדיות — נספח להזמנת תיווך מכר',a.id?(e.no||''):'')}
+  return `${v2Header('הזמנת שירותי תיווך בבלעדיות — נספח להזמנת תיווך מכר','{{EXCLNO}}')}
 ${v2RepParagraph(v,true)}
 ${v2ClientBlock(v)}
 <div class="p">2) סוג העסקה: מכירה / השכרה / אופציה / קומבינציה / אחר — <b>${v2OwnerDealLabel(v.deal)}</b>. &nbsp; תיאור הנכס: ${v2b(p.type)} &nbsp; גוש ${v2b(p.gush)} חלקה ${v2b(p.chelka)} תת חלקה ${v2b(p.tat)}; רח' ${v2b(a.addr)}</div>
@@ -4847,9 +4859,9 @@ function v2OwnerVerbEn(d){ return d==='rent'?'to rent out':(d==='both'?'to sell 
 function v2RentTextEn(r){ const n=parseFloat(r); if(isNaN(n)||n===1) return "one month's rent"; if(n===0.5) return "half a month's rent"; if(n===1.5) return "one and a half months' rent"; if(n===2) return "two months' rent"; return n+" months' rent"; }
 function v2AgentNameEn(ag){ return (ag&&(ag.nameEn||ag.name))||''; }
 function v2HeaderEn(title,no){
-  return `<div class="hd"><img class="lg" src="${KINGS_LOGO_PNG}" alt="KINGS"><div class="of">52 King George St., Jerusalem<br>02-9998228 &nbsp;•&nbsp; Planetzaki@gmail.com</div></div>
+  return `<div class="hd">{{LOGO}}<div class="of">52 King George St., Jerusalem<br>02-9998228 &nbsp;•&nbsp; Planetzaki@gmail.com</div></div>
 <div class="bsd">B"H</div>
-<div class="ttl">${title} &nbsp; <span class="no">No. ${v2esc(no||'—')}</span></div>
+<div class="ttl">${title} &nbsp; <span class="no">No. ${no}</span></div>
 <div class="sub">(Pursuant to the Real Estate Brokers Law)</div>`;
 }
 function v2RepParagraphEn(v,exclusive){
@@ -4896,9 +4908,7 @@ function v2NotesBlockEn(v){
 }
 function v2DateTimeEn(iso){ const t=v2DateTime(iso); return t?t.replace('ירושלים','Jerusalem'):''; }
 function v2SignaturesEn(v,a){
-  const ag=v.agent&&v.agent.sig?`<img class="sim" src="${v.agent.sig}" alt="">`:'<div class="sph"></div>';
-  const cl=a.sig?`<img class="sim" src="${a.sig}" alt="">`:'<div class="sph"></div>';
-  return `<div class="sr"><div class="sc">${ag}<div class="sl">The Broker</div></div><div class="sc"><div class="sd">${v.signedAt?v2DateTimeEn(v.signedAt):'&nbsp;'}</div><div class="sl">Date, place and time</div></div><div class="sc">${cl}<div class="sl">The Client(s)</div></div></div>
+  return `<div class="sr"><div class="sc">{{SIG_AGENT}}<div class="sl">The Broker</div></div><div class="sc"><div class="sd">{{SIGNED_AT}}</div><div class="sl">Date, place and time</div></div><div class="sc">{{SIG_CLIENT}}<div class="sl">The Client(s)</div></div></div>
 <div class="cp">= I have received a copy of this order =</div>`;
 }
 function v2BuyerPageEn(v,a,s,masked){
@@ -4906,7 +4916,7 @@ function v2BuyerPageEn(v,a,s,masked){
   const price=v2Price(p.price);
   const addrShown=masked?((a.displayNeighborhood||'Neighborhood')+' (the full address will appear after signing)'):(a.addr||'');
   const ownerShown=masked?'—':(s.ownerFirst||'');
-  return `${v2HeaderEn('Order for Real Estate Brokerage Services — Purchase/Rental',a.id)}
+  return `${v2HeaderEn('Order for Real Estate Brokerage Services — Purchase/Rental','{{NO}}')}
 ${v2RepParagraphEn(v,false)}
 ${v2ClientBlockEn(v)}
 <div class="p">2) Transaction type: Purchase / Rental / Option / Other — <b>${V2_DEAL_LABEL_EN[v.deal]||''}</b></div>
@@ -4915,7 +4925,7 @@ ${v2FeesSectionEn(v,'main')}
 <div class="p">We undertake to inform any party related to the Property that we were referred to the Property by the Broker, and to update the Broker regarding the contact with that party and its results; we further undertake not to disclose to anyone any information we receive from the Broker, except for the purpose of carrying out the transaction by us.</div>
 <div class="th">Properties offered / presented to the client</div>
 <table><tr><th>Address</th><th>Owner's name</th><th>Approx. asking price</th><th>Client signature</th></tr>
-<tr class="trow"><td><bdi>${v2esc(addrShown)}</bdi></td><td><bdi>${v2esc(ownerShown)}</bdi></td><td>${price?'₪ '+v2esc(price):''}</td><td>${a.sig?`<img class="tsig" src="${a.sig}" alt="">`:''}</td></tr>
+<tr class="trow"><td><bdi>{{ADDR}}</bdi></td><td><bdi>{{OWNER}}</bdi></td><td>${price?'₪ '+v2esc(price):''}</td><td>{{SIG_CLIENT_TBL}}</td></tr>
 <tr class="trow"><td></td><td></td><td></td><td></td></tr></table>
 <div class="p">This order remains in force as long as it has not been cancelled; the client must inspect the Property personally and obtain further advice from an engineer, appraiser or legal advisor; agreed compensation in the event of a breach of this order by the client = 4% + VAT of any transaction. In witness whereof we have signed:</div>
 ${v2NotesBlockEn(v)}
@@ -4923,7 +4933,7 @@ ${v2SignaturesEn(v,a)}`;
 }
 function v2OwnerPageEn(v,a){
   const p=v.prop||{};
-  return `${v2HeaderEn('Order for Real Estate Brokerage Services — Sale/Rental',a.id)}
+  return `${v2HeaderEn('Order for Real Estate Brokerage Services — Sale/Rental','{{NO}}')}
 ${v2RepParagraphEn(v,false)}
 ${v2ClientBlockEn(v)}
 <div class="p">2) Transaction type: Sale / Rental / Option / Combination / Other — <b>${v2OwnerDealLabelEn(v.deal)}</b> &nbsp; at an asking price of approx. ₪ ${v2be(v2Price(p.price))}.<br>
@@ -4938,7 +4948,7 @@ ${v2SignaturesEn(v,a)}`;
 function v2ExclPageEn(v,a){
   const p=v.prop||{}; const e=v.excl||{};
   const ck='<span class="ck">☑</span>';
-  return `${v2HeaderEn('Order for Exclusive Brokerage Services — Addendum to the Sale Brokerage Order',a.id?(e.no||''):'')}
+  return `${v2HeaderEn('Order for Exclusive Brokerage Services — Addendum to the Sale Brokerage Order','{{EXCLNO}}')}
 ${v2RepParagraphEn(v,true)}
 ${v2ClientBlockEn(v)}
 <div class="p">2) Transaction type: Sale / Rental / Option / Combination / Other — <b>${v2OwnerDealLabelEn(v.deal)}</b>. &nbsp; Property description: ${v2be(v2EnType(p.type))} &nbsp; Block ${v2be(p.gush)} Parcel ${v2be(p.chelka)} Sub-parcel ${v2be(p.tat)}; at ${v2be(a.addr)}</div>
@@ -4964,34 +4974,140 @@ const V2_EN_CSS=`.kp.en{direction:ltr}
 .en .fsub{margin-right:0;margin-left:calc(var(--b)*1.2px)}
 .en .mk .si{margin:calc(var(--b)*0.1px) 0 0 calc(var(--b)*1.6px)}`;
 
+/* ---------- live "slots" (never editable, always filled fresh) ----------
+   Logo, order numbers, signatures, signing date and — for hidden-address deals — the
+   address and owner name are slots. The templates write them as {{NAME}} tokens; an
+   agent-edited contract is stored WITH the tokens (never with their values), so e.g. a
+   hidden address still appears only after the client signs, even in an edited contract. */
+function v2SlotHtml(name,c){
+  const v=c.v, a=c.a, s=c.s||{}, en=c.en, e=v.excl||{};
+  const ro=' data-slot="'+name+'" contenteditable="false"';
+  switch(name){
+    case 'LOGO': return `<img class="lg"${ro} src="${KINGS_LOGO_PNG}" alt="KINGS">`;
+    case 'NO': return `<span${ro}>${v2esc(a.id||'—')}</span>`;
+    case 'EXCLNO': return `<span${ro}>${v2esc((a.id?(e.no||''):'')||'—')}</span>`;
+    case 'SIG_AGENT': return (v.agent&&v.agent.sig)?`<img class="sim"${ro} src="${v.agent.sig}" alt="">`:`<div class="sph"${ro}></div>`;
+    case 'SIG_CLIENT': return a.sig?`<img class="sim"${ro} src="${a.sig}" alt="">`:`<div class="sph"${ro}></div>`;
+    case 'SIG_CLIENT_TBL': return a.sig?`<img class="tsig"${ro} src="${a.sig}" alt="">`:`<span${ro}></span>`;
+    case 'SIGNED_AT': return `<span${ro}>${v.signedAt?(en?v2DateTimeEn(v.signedAt):v2DateTime(v.signedAt)):'&nbsp;'}</span>`;
+    case 'ADDR': return `<span${ro}>${v2esc(c.masked?((a.displayNeighborhood||(en?'Neighborhood':'שכונה'))+(en?' (the full address will appear after signing)':' (הכתובת המלאה תופיע לאחר החתימה)')):(a.addr||''))}</span>`;
+    case 'OWNER': return `<span${ro}>${v2esc(c.masked?'—':(s.ownerFirst||''))}</span>`;
+  }
+  return '';
+}
+function v2FillSlots(html,c){ return String(html||'').replace(/\{\{(LOGO|NO|EXCLNO|SIG_AGENT|SIG_CLIENT|SIG_CLIENT_TBL|SIGNED_AT|ADDR|OWNER)\}\}/g,(m,n)=>v2SlotHtml(n,c)); }
+const V2_EDIT_CSS=`.ki[contenteditable="true"]{outline:none;cursor:text;caret-color:#B8963E}
+.ki[contenteditable="true"] .p:hover,.ki[contenteditable="true"] .fees div:hover,.ki[contenteditable="true"] .mk .it:hover,.ki[contenteditable="true"] td:hover{background:#fff8e1}
+.ki[contenteditable="true"] .p:focus-within,.ki[contenteditable="true"] .fees div:focus-within{background:#fff3cd}
+.ki[contenteditable="true"] span[data-slot]{background:#eef2f7;border-radius:3px;cursor:not-allowed}`;
+
 // mode: 'pdf' (fixed A4 pages + auto-fit) | 'preview' (fluid, larger text for phones)
+// opts.editable → the agent can edit the whole text in place (sign screen / unsigned agreement view)
 function buildV2Html(a,opts){
   opts=opts||{}; const mode=opts.mode||'pdf';
   const v=getV2(a); if(!v) return '';
   const s=getV2Secret(a);
   const en=(v.lang==='en');
-  const pages=[];
-  if(v.kind==='buyer') pages.push(en?v2BuyerPageEn(v,a,s,!!opts.masked):v2BuyerPage(v,a,s,!!opts.masked));
-  else { pages.push(en?v2OwnerPageEn(v,a):v2OwnerPage(v,a)); if(v.excl&&v.excl.on) pages.push(en?v2ExclPageEn(v,a):v2ExclPage(v,a)); }
-  const body=pages.map(h=>`<div class="kp${en?' en':''}"><div class="ki">${h}</div></div>`).join('');
-  if(en) return `<!DOCTYPE html><html dir="ltr" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kings Jerusalem — Brokerage Services Order</title><style>${V2_CSS}${V2_EN_CSS}${mode==='preview'?V2_PREVIEW_CSS:''}</style></head><body>${body}${mode==='pdf'?V2_FIT_SCRIPT:''}</body></html>`;
-  return `<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kings Jerusalem — הזמנת שירותי תיווך</title><style>${V2_CSS}${mode==='preview'?V2_PREVIEW_CSS:''}</style></head><body>${body}${mode==='pdf'?V2_FIT_SCRIPT:''}</body></html>`;
+  let pages;
+  if(v.edited && Array.isArray(v.edited.pages) && v.edited.pages.length){
+    pages=v.edited.pages.slice();                          // the agent's edited wording
+  } else {
+    pages=[];
+    if(v.kind==='buyer') pages.push(en?v2BuyerPageEn(v,a,s,!!opts.masked):v2BuyerPage(v,a,s,!!opts.masked));
+    else { pages.push(en?v2OwnerPageEn(v,a):v2OwnerPage(v,a)); if(v.excl&&v.excl.on) pages.push(en?v2ExclPageEn(v,a):v2ExclPage(v,a)); }
+  }
+  const ctx={v,a,s,en,masked:!!opts.masked};
+  const ed=opts.editable?' contenteditable="true" spellcheck="false"':'';
+  const body=pages.map(h=>`<div class="kp${en?' en':''}"><div class="ki"${ed}>${v2FillSlots(h,ctx)}</div></div>`).join('');
+  const extra=(mode==='preview'?V2_PREVIEW_CSS:'')+(opts.editable?V2_EDIT_CSS:'');
+  if(en) return `<!DOCTYPE html><html dir="ltr" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kings Jerusalem — Brokerage Services Order</title><style>${V2_CSS}${V2_EN_CSS}${extra}</style></head><body>${body}${mode==='pdf'?V2_FIT_SCRIPT:''}</body></html>`;
+  return `<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kings Jerusalem — הזמנת שירותי תיווך</title><style>${V2_CSS}${extra}</style></head><body>${body}${mode==='pdf'?V2_FIT_SCRIPT:''}</body></html>`;
+}
+// Turns the edited document back into storable page HTML: slots → {{TOKENS}}, and anything
+// unsafe (scripts, event handlers, external images) is stripped.
+function v2ExtractEdits(f){
+  try{
+    const doc=f&&f.contentDocument; if(!doc) return null;
+    const kis=Array.from(doc.querySelectorAll('.ki')); if(!kis.length) return null;
+    return kis.map(ki=>{
+      const c=ki.cloneNode(true);
+      c.querySelectorAll('[data-slot]').forEach(el=>el.replaceWith(doc.createTextNode('{{'+el.getAttribute('data-slot')+'}}')));
+      c.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button').forEach(el=>el.remove());
+      c.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(at=>{
+        const n=at.name.toLowerCase();
+        if(n.indexOf('on')===0||n==='contenteditable'||n==='spellcheck'||((n==='src'||n==='href')&&!/^data:image\//i.test(at.value))) el.removeAttribute(at.name);
+      }));
+      return c.innerHTML;
+    });
+  }catch(e){ console.log('extract edits err',e); return null; }
+}
+// Stores the agent's edits inside the agreement's contract data (no-op if nothing was edited)
+function v2StoreEdits(a,f){
+  if(!f||!f._v2dirty) return false;
+  const pages=v2ExtractEdits(f); if(!pages) return false;
+  const vv=getV2(a); if(!vv) return false;
+  vv.edited={pages,at:new Date().toISOString(),by:(agent&&agent.name)||''};
+  setV2(a,vv); return true;
+}
+// Sign screen: (re)render the editable contract
+function v2RenderSignPreview(){
+  const p=window._v2SignPreview; if(!p) return;
+  const box=document.getElementById('v2-preview-box');
+  window._v2SignFrame=showV2Preview(box, buildV2Html(p.a,{mode:'preview',masked:p.masked,editable:true}), {editable:true,
+    onChange:()=>{ const st=document.getElementById('v2-edit-status'); if(st) st.textContent='✏️ בוצעו שינויים — הם ייכנסו ל-PDF'; }});
+  const st=document.getElementById('v2-edit-status'); if(st) st.textContent='';
+}
+function v2ResetSignPreview(){
+  if(window._v2SignFrame&&window._v2SignFrame._v2dirty&&!confirm('לבטל את כל השינויים ולחזור לנוסח המקורי?')) return;
+  v2RenderSignPreview();
+}
+// Agreement view: unsigned V2 agreements stay editable; edits are saved automatically
+let _v2ViewSaveT=null;
+function v2SaveViewEdits(id,f){
+  const a=agreements.find(x=>String(x.id)===String(id)); if(!a||a.sig) return;
+  if(!v2StoreEdits(a,f)) return;
+  f._v2dirty=false; save(); syncToSupabase(a);
+  const st=document.getElementById('v2-view-status'); if(st) st.textContent='✓ השינויים נשמרו';
+}
+function v2FlushViewEdits(){
+  if(_v2ViewSaveT){ clearTimeout(_v2ViewSaveT); _v2ViewSaveT=null; }
+  const f=window._v2ViewFrame; if(f&&f._v2dirty&&f._v2id) v2SaveViewEdits(f._v2id,f);
+}
+function v2ResetViewEdits(id){
+  const a=agreements.find(x=>String(x.id)===String(id)); if(!a||a.sig) return;
+  if(!confirm('לבטל את כל השינויים בנוסח ולחזור לנוסח המקורי?')) return;
+  const vv=getV2(a); if(!vv) return; delete vv.edited; setV2(a,vv); save(); syncToSupabase(a);
+  openAgreementView(id, viewReturnScreen);
 }
 function buildV2PDFHtml(a){
   const v=getV2(a);
   const masked=!!(v&&v.kind==='buyer'&&a.hideAddr&&!a.sig);   // address appears only once signed
   return buildV2Html(a,{mode:'pdf',masked});
 }
-function showV2Preview(container,html){
-  if(!container) return;
+function showV2Preview(container,html,opts){
+  if(!container) return null;
+  opts=opts||{};
   container.innerHTML='';
   const f=document.createElement('iframe');
   f.setAttribute('title','תצוגת ההסכם');
-  f.style.cssText='width:100%;height:520px;border:1px solid #e5e0d0;border-radius:10px;background:#fff;display:block';
+  f.style.cssText='width:100%;height:520px;border:1px solid '+(opts.editable?'#C9A44A':'#e5e0d0')+';border-radius:10px;background:#fff;display:block';
+  f._v2dirty=false;
   container.appendChild(f);
   const fit=()=>{ try{ const h=f.contentDocument&&f.contentDocument.documentElement.scrollHeight; if(h) f.style.height=(h+4)+'px'; }catch(e){} };
-  f.onload=()=>{ fit(); setTimeout(fit,350); setTimeout(fit,1200); };
+  f.onload=()=>{
+    fit(); setTimeout(fit,350); setTimeout(fit,1200);
+    if(opts.editable){
+      try{
+        const doc=f.contentDocument;
+        doc.addEventListener('input',()=>{ f._v2dirty=true; fit(); if(opts.onChange) opts.onChange(); });
+        // paste as plain text only (keeps the contract's formatting clean)
+        doc.addEventListener('paste',e=>{ e.preventDefault(); const t=(e.clipboardData||window.clipboardData).getData('text/plain'); doc.execCommand('insertText',false,t); });
+        doc.addEventListener('drop',e=>e.preventDefault());
+      }catch(e){ console.log('editable preview err',e); }
+    }
+  };
   f.srcdoc=html;
+  return f;
 }
 function v2OnKeep2Change(){
   const keep=!!document.getElementById('f-keep2pct')?.checked;
