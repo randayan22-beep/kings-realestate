@@ -1333,7 +1333,10 @@ function buildAgentGrid(){
 }
 
 /* ══ INIT ══ */
-window.onload = async function(){
+// Start as soon as the page's HTML is ready — NOT window.onload, which also waits for
+// web fonts (Google Fonts) and CDN files. On slow or filtered networks those can hang,
+// leaving the login screen with no logo, no agents, and client sign links never opening.
+async function appInit(){
   // Build grid immediately - never block on Supabase
   buildAgentGrid();
   // Sync Supabase in background, then auto-login the remembered agent — unless this
@@ -1375,7 +1378,9 @@ window.onload = async function(){
   if(params.get('id') || params.get('sign')){
     try { await checkRemoteSign(); } catch(e){ console.log('Remote sign error:',e); showScreen('screen-login'); }
   }
-};
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', appInit, {once:true});
+else appInit();
 
 /* ══ AUTH ══ */
 let _pendingAgent=null;
