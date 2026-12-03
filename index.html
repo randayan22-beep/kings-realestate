@@ -1340,9 +1340,9 @@ window.onload = async function(){
   // page load is a client opening a remote sign/PDF link (handled further below).
   const _p = new URLSearchParams(window.location.search);
   const _isLink = _p.get('pdf') || _p.get('id') || _p.get('sign');
-  loadAgentsFromSupa().then(()=>{
+  loadAgentsFromSupa().then(async ()=>{
     buildAgentGrid();
-    if(!_isLink) tryAutoLoginAgent();
+    if(!_isLink && !(await crmBridgeLogin())) tryAutoLoginAgent();
   }).catch(()=>{ if(!_isLink) tryAutoLoginAgent(); });
   // Set real logos
   // Dark backgrounds: mix-blend-mode screen makes black transparent, gold shows
@@ -1425,6 +1425,34 @@ function rememberAgent(name){
   try{ localStorage.setItem('k_auth_agent', name); }catch(e){}
 }
 
+// Single login with the CRM (crm.kings-jerusalem.com): an agent who is signed in there
+// (WhatsApp login link from the manager) is recognised here without the ID prompt.
+// The CRM passes its access token in the link (#crm=…) or in a cookie on .kings-jerusalem.com.
+// The token is checked with Supabase Auth and mapped to this app's agent name through
+// crm_profiles.sign_names. Falls back to the usual login when anything is missing.
+async function crmBridgeLogin(){
+  try{
+    if(sessionStorage.getItem('k_no_crm_bridge')) return false;
+    const h=new URLSearchParams(location.hash.slice(1));
+    let tok=h.get('crm');
+    if(tok) history.replaceState(null,'',location.pathname+location.search);
+    if(!tok){ const m=document.cookie.match(/(?:^|; )kings_at=([^;]+)/); tok=m&&decodeURIComponent(m[1]); }
+    if(!tok) return false;
+    const u=await fetch(SUPA_URL+'/auth/v1/user',{headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+tok}});
+    if(!u.ok) return false;
+    const uid=(await u.json()).id;
+    const r=await fetch(SUPA_URL+'/rest/v1/crm_profiles?auth_user_id=eq.'+encodeURIComponent(uid)+'&active=eq.true&select=full_name,sign_names',{headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+tok}});
+    if(!r.ok) return false;
+    const [p]=await r.json(); if(!p) return false;
+    const names=[...(p.sign_names||[]),p.full_name].filter(Boolean);
+    let a=null; for(const n of names){ a=AGENTS.find(x=>x.name===n); if(a) break; }
+    if(!a) return false;
+    rememberAgent(a.name);
+    doAgentLogin(a);
+    return true;
+  }catch(e){ console.log('crm bridge',e); return false; }
+}
+
 // Auto-login the remembered agent on this device (called once agents are loaded).
 function tryAutoLoginAgent(){
   let name=null;
@@ -1439,6 +1467,7 @@ function tryAutoLoginAgent(){
 function logoutAgent(){
   if(!confirm('לצאת מהחשבון? בכניסה הבאה תתבקש להזין תעודת זהות שוב.')) return;
   try{ localStorage.removeItem('k_auth_agent'); }catch(e){}
+  try{ sessionStorage.setItem('k_no_crm_bridge','1'); document.cookie='kings_at=; Domain=.kings-jerusalem.com; Path=/; Max-Age=0; Secure; SameSite=Lax'; }catch(e){}
   agent=null;
   backToAgentSelect();
   const mp=document.getElementById('mgr-pwd'); if(mp) mp.value='';
